@@ -1,0 +1,20 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+  language:
+    # No silent `dynamic` -> typed conversions. Forces explicit, readable
+    # JSON parsing in DTOs, which is where most runtime crashes come from.
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    - prefer_final_locals
+    - prefer_const_constructors
+    - prefer_single_quotes
+    - always_declare_return_types
+    - avoid_print
+    - sort_constructors_first

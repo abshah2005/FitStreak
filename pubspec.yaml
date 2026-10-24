@@ -1,0 +1,36 @@
+name: storefront
+description: >-
+  Learning project: a network-only Flutter app built with a production-style
+  feature-first MVVM architecture (Riverpod 3 + Dio + go_router).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management + dependency injection
+  flutter_riverpod: ^3.0.0
+
+  # Networking
+  dio: ^5.4.0
+  crypto: ^3.0.3 # sha256 for certificate pinning
+
+  # Routing (kept below 18: v18 moved to the new material_ui package)
+  go_router: '>=14.0.0 <18.0.0'
+
+  # Security + platform
+  flutter_secure_storage: '>=9.0.0 <12.0.0'
+  connectivity_plus: '>=6.0.0 <8.0.0'
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: '>=4.0.0 <7.0.0'
+  mocktail: ^1.0.0
+
+flutter:
+  uses-material-design: true
