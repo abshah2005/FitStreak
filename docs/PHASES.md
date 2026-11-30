@@ -174,28 +174,72 @@ written but not compile-tested.
 steps taken while it was dead are still counted. Reboot mid-day and the day's
 total does not reset.
 
-## Phase 4 — Water tracker
+## Phase 4 — Water tracker ✅ done
 
-- One-tap cups (250 / 500 / 750 ml) plus a custom amount
-- One batch write: create the entry document and `FieldValue.increment` the
-  day document, with `SetOptions(merge: true)`
-- Undo, and today's entry history
-- Goal derived from body weight, editable
+**Built:**
 
-**Done when:** it works with Wi-Fi off and syncs when the connection returns.
-Two quick taps offline both land.
+- `features/water/data/water_repository.dart` — one batch per action: the
+  entry document and the day document's `FieldValue.increment('waterMl', …)`
+  land together or not at all, so the running total can never drift from
+  the sum of its entries
+- `features/water/application/water_providers.dart` — `waterTotalMlProvider`
+  and `waterEntriesProvider` stream straight from Firestore (no app-side
+  cache to go stale); `WaterActionController` tracks only the in-flight
+  state of a log/undo tap, mirroring `ProfileFormState`
+- `features/water/presentation/water_section.dart` — one-tap cups
+  (250 / 500 / 750 ml from `AppConfig.waterCupSizesMl`) plus a validated
+  custom amount, today's entry history, and an undo action per entry
+- `Validators.waterAmountMl` — bounds a single cup, not a whole day's goal,
+  which is why it is a separate validator from `Validators.goal`
+- Goal itself was already editable from Phase 2's profile form
+  (`waterGoalMl`, suggested from body weight); this phase only consumes it
 
-## Phase 5 — Habits and reminders
+**Done when:** it works with Wi-Fi off and syncs when the connection
+returns. Two quick taps offline both land.
 
-- Habit CRUD: title, target, unit, frequency, icon, colour, reminder time
-- Daily tick-off writing into `habitProgress` on the day document
-- `core/notifications/notification_service.dart`: channels, the API 33+
-  permission, inexact scheduling, stable notification IDs
-- Water interval reminders and per-habit reminders; all times user-editable
-- Reschedule on boot and on app update
+## Phase 5 — Habits and reminders ⏳ code complete, not yet run on a device
+
+**Built:**
+
+- `features/habits/models/habit.dart` — title, target, unit, icon key,
+  colour, optional reminder time. Only `frequency: 'daily'` is written; the
+  field is a plain string precisely so a weekly/custom cadence can be added
+  later without a migration
+- `features/habits/data/habit_repository.dart` — CRUD under
+  `users/{uid}/habits`, plus `setProgress`, which writes
+  `habitProgress.$habitId` as a **dotted field path**, not a nested map —
+  `SetOptions(merge: true)` on a nested map still replaces the whole map,
+  which would clobber every other habit ticked today
+- Delete is a soft archive (`isActive: false`), not a hard delete: a
+  habit's past ticks stay meaningful in old `dailyLogs` documents that a
+  hard delete would otherwise orphan
+- `core/notifications/notification_service.dart` — one Android channel,
+  the API 33+ permission requested lazily (on first reminder enabled, not
+  at launch), `AndroidScheduleMode.inexactAllowWhileIdle` throughout,
+  stable notification IDs (water reminders and habit reminders partitioned
+  into disjoint ID ranges so they can't collide)
+- Water has no "every N minutes" primitive in the plugin, so
+  `NotificationService.waterSlots` (pure, unit-tested) expands an interval
+  and a start/end hour into one `zonedSchedule` per slot, each repeating
+  daily via `matchDateTimeComponents: DateTimeComponents.time`
+- Reschedule on boot/app update needed no new code: the plugin's own
+  Android receivers, already declared in `AndroidManifest.xml` back in
+  Phase 1, persist and restore every scheduled notification — Dart only
+  has to schedule once
+- `features/profile/models/reminder_settings.dart` — the water window,
+  stored on the profile document; per-habit reminder times live on each
+  habit instead, since they are naturally one-per-habit
+- Today tab: `TodayHabitsSection` ticks habits up/down against their
+  target. Creating, editing and archiving stay on the Habits tab
+  (`HabitsScreen`, `HabitFormScreen`) — the same split Phase 4 uses between
+  `WaterSection` (log only) and the profile form (the goal)
 
 **Done when:** a reminder fires with the app force-stopped, and still fires
 after a reboot.
+
+**Still to verify:** no device run yet — specifically a scheduled
+notification firing, and firing again after a reboot, neither of which a
+unit test can prove.
 
 ## Phase 6 — Express backend
 

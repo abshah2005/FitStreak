@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,19 +8,23 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'app/app.dart';
 import 'core/firebase/firebase_bootstrap.dart';
+import 'core/notifications/notification_service.dart';
 import 'core/prefs/local_prefs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // All three have to finish before the first frame:
+  // All four have to finish before the first frame:
   //   - the timezone database, because reminders are scheduled in local time
   //     and because the user's zone is stored on their profile
   //   - Firebase, because the router's first decision needs the auth state
   //   - preferences, because the theme is read synchronously while building
+  //   - the notification plugin, so its Android channel exists before a
+  //     reminder is ever scheduled
   await _initialiseTimeZones();
   final bootstrap = await bootstrapFirebase();
   final prefs = await SharedPreferences.getInstance();
+  await NotificationService(FlutterLocalNotificationsPlugin()).init();
 
   runApp(
     ProviderScope(

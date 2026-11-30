@@ -23,6 +23,8 @@ abstract final class Validators {
   static const double maxWeightKg = 300;
   static const double minHeightCm = 80;
   static const double maxHeightCm = 250;
+  static const int minWaterAmountMl = 1;
+  static const int maxWaterAmountMl = 5000;
 
   /// Makes any validator accept an empty field.
   ///
@@ -100,6 +102,16 @@ abstract final class Validators {
   /// Daily goals: steps, millilitres, pages — anything counted.
   static String? goal(String? value, {required int min, required int max}) =>
       _wholeNumberInRange(value, min: min, max: max, label: 'goal', unit: '');
+
+  /// A single custom-amount water entry, not a daily goal — the bounds are
+  /// one cup's worth, not a whole day's.
+  static String? waterAmountMl(String? value) => _wholeNumberInRange(
+        value,
+        min: minWaterAmountMl,
+        max: maxWaterAmountMl,
+        label: 'amount',
+        unit: 'ml',
+      );
 
   static String? _wholeNumberInRange(
     String? value, {

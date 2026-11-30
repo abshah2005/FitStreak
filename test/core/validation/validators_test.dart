@@ -87,6 +87,20 @@ void main() {
     });
   });
 
+  group('waterAmountMl', () {
+    test('accepts a single cup-sized amount', () {
+      expect(Validators.waterAmountMl('250'), isNull);
+      expect(Validators.waterAmountMl('5000'), isNull);
+    });
+
+    test('rejects zero, negative and absurdly large amounts', () {
+      expect(Validators.waterAmountMl('0'), isNotNull);
+      expect(Validators.waterAmountMl('5001'), isNotNull);
+      expect(Validators.waterAmountMl(''), isNotNull);
+      expect(Validators.waterAmountMl('abc'), isNotNull);
+    });
+  });
+
   group('optional', () {
     test('lets an empty value through', () {
       final check = Validators.optional(Validators.weightKg);

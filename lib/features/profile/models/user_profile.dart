@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/config/app_config.dart';
 import 'gender.dart';
+import 'reminder_settings.dart';
 
 /// The user's Firestore document: body stats, daily goals and settings.
 ///
@@ -28,6 +29,7 @@ final class UserProfile {
     this.gender,
     this.timezone,
     this.createdAt,
+    this.reminderSettings = const ReminderSettings(),
   });
 
   /// A new profile, before onboarding has collected anything.
@@ -74,6 +76,8 @@ final class UserProfile {
   final DateTime? createdAt;
 
   final bool onboardingComplete;
+
+  final ReminderSettings reminderSettings;
 
   /// Estimated step length, used to turn steps into a distance.
   ///
@@ -125,6 +129,7 @@ final class UserProfile {
     int? waterGoalMl,
     String? timezone,
     bool? onboardingComplete,
+    ReminderSettings? reminderSettings,
   }) =>
       UserProfile(
         uid: uid,
@@ -140,6 +145,7 @@ final class UserProfile {
         waterGoalMl: waterGoalMl ?? this.waterGoalMl,
         timezone: timezone ?? this.timezone,
         onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+        reminderSettings: reminderSettings ?? this.reminderSettings,
       );
 
   @override
@@ -157,7 +163,8 @@ final class UserProfile {
       other.waterGoalMl == waterGoalMl &&
       other.timezone == timezone &&
       other.createdAt == createdAt &&
-      other.onboardingComplete == onboardingComplete;
+      other.onboardingComplete == onboardingComplete &&
+      other.reminderSettings == reminderSettings;
 
   @override
   int get hashCode => Object.hash(
@@ -174,6 +181,7 @@ final class UserProfile {
         timezone,
         createdAt,
         onboardingComplete,
+        reminderSettings,
       );
 
   @override

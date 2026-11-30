@@ -74,6 +74,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: HabitsRoutes.list,
                 builder: (context, state) => const HabitsScreen(),
+                routes: [
+                  GoRoute(
+                    path: HabitsRoutes.editSegment,
+                    builder: (context, state) =>
+                        HabitFormScreen(habit: state.extra as Habit?),
+                  ),
+                ],
               ),
             ],
           ),

@@ -7,7 +7,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/inline_error_banner.dart';
 import '../../../core/widgets/loading_view.dart';
+import '../application/reminder_settings_controller.dart';
 import '../application/user_profile_providers.dart';
+import '../models/reminder_settings.dart';
 import '../models/user_profile.dart';
 import '../profile_routes.dart';
 import 'profile_view_model.dart';
@@ -177,16 +179,11 @@ class _ProfileBody extends ConsumerWidget {
         ),
 
         const SizedBox(height: 24),
-        const _SectionLabel('Coming next'),
-        const Card(
-          child: Column(
-            children: [
-              _Upcoming(
-                icon: Icons.notifications_none_rounded,
-                title: 'Reminder times',
-                subtitle: 'Water interval and habit reminders — Phase 5',
-              ),
-            ],
+        const _SectionLabel('Reminders'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _ReminderSettingsForm(profile: profile),
           ),
         ),
 
@@ -300,25 +297,131 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-class _Upcoming extends StatelessWidget {
-  const _Upcoming({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
+/// Water interval reminder controls. Every change writes straight through
+/// `ReminderSettingsController`, the same "no local draft, the stream is
+/// the only state" approach as the theme switcher above — there is no save
+/// button because there is nothing to lose by navigating away mid-edit.
+///
+/// Per-habit reminder times are not here: they live on each habit, edited
+/// from the Habits tab.
+class _ReminderSettingsForm extends ConsumerWidget {
+  const _ReminderSettingsForm({required this.profile});
+
+  final UserProfile profile;
+
+  static const _intervalOptions = [30, 60, 90, 120, 180, 240];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final settings = profile.reminderSettings;
+
+    void apply(ReminderSettings next) =>
+        ref.read(reminderSettingsControllerProvider).update(profile, next);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Water reminders'),
+          subtitle: const Text('A notification every interval, during your chosen hours.'),
+          value: settings.waterRemindersEnabled,
+          onChanged: (enabled) =>
+              apply(settings.copyWith(waterRemindersEnabled: enabled)),
+        ),
+        if (settings.waterRemindersEnabled) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _LabelledDropdown<int>(
+                  label: 'Every',
+                  value: settings.waterIntervalMinutes,
+                  items: _intervalOptions,
+                  itemLabel: (minutes) =>
+                      minutes < 60 ? '$minutes min' : '${minutes / 60} h',
+                  onChanged: (minutes) =>
+                      apply(settings.copyWith(waterIntervalMinutes: minutes)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _LabelledDropdown<int>(
+                  label: 'From',
+                  value: settings.waterStartHour,
+                  items: List.generate(24, (hour) => hour),
+                  itemLabel: _formatHour,
+                  onChanged: (hour) {
+                    final endHour =
+                        hour >= settings.waterEndHour ? hour + 1 : settings.waterEndHour;
+                    apply(settings.copyWith(
+                      waterStartHour: hour,
+                      waterEndHour: endHour.clamp(0, 23),
+                    ));
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _LabelledDropdown<int>(
+                  label: 'Until',
+                  value: settings.waterEndHour,
+                  items: [
+                    for (var hour = settings.waterStartHour + 1; hour <= 23; hour++) hour,
+                  ],
+                  itemLabel: _formatHour,
+                  onChanged: (hour) => apply(settings.copyWith(waterEndHour: hour)),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Per-habit reminders are set on each habit, in the Habits tab.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _formatHour(int hour) {
+    final period = hour < 12 ? 'AM' : 'PM';
+    final display = hour % 12 == 0 ? 12 : hour % 12;
+    return '$display:00 $period';
+  }
+}
+
+class _LabelledDropdown<T> extends StatelessWidget {
+  const _LabelledDropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.itemLabel,
+    required this.onChanged,
   });
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
+  final String label;
+  final T value;
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Icon(icon, color: scheme.onSurfaceVariant),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      enabled: false,
+    return DropdownButtonFormField<T>(
+      initialValue: items.contains(value) ? value : items.first,
+      decoration: InputDecoration(labelText: label, isDense: true),
+      items: [
+        for (final item in items)
+          DropdownMenuItem(value: item, child: Text(itemLabel(item))),
+      ],
+      onChanged: (selected) {
+        if (selected != null) onChanged(selected);
+      },
     );
   }
 }

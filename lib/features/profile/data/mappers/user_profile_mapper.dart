@@ -1,5 +1,6 @@
 import '../../../../core/config/app_config.dart';
 import '../../models/gender.dart';
+import '../../models/reminder_settings.dart';
 import '../../models/user_profile.dart';
 import '../dto/user_profile_dto.dart';
 
@@ -22,6 +23,7 @@ extension UserProfileMapper on UserProfileDto {
         timezone: timezone,
         createdAt: createdAt,
         onboardingComplete: onboardingComplete,
+        reminderSettings: _reminderSettingsFromJson(reminderSettings),
       );
 }
 
@@ -40,5 +42,25 @@ extension UserProfileToDto on UserProfile {
         timezone: timezone,
         createdAt: createdAt,
         onboardingComplete: onboardingComplete,
+        reminderSettings: reminderSettings.toJson(),
       );
+}
+
+ReminderSettings _reminderSettingsFromJson(Map<String, dynamic>? data) {
+  if (data == null) return const ReminderSettings();
+  return ReminderSettings(
+    waterRemindersEnabled: data['waterRemindersEnabled'] as bool? ?? false,
+    waterIntervalMinutes: (data['waterIntervalMinutes'] as num?)?.toInt() ?? 120,
+    waterStartHour: (data['waterStartHour'] as num?)?.toInt() ?? 8,
+    waterEndHour: (data['waterEndHour'] as num?)?.toInt() ?? 22,
+  );
+}
+
+extension on ReminderSettings {
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'waterRemindersEnabled': waterRemindersEnabled,
+        'waterIntervalMinutes': waterIntervalMinutes,
+        'waterStartHour': waterStartHour,
+        'waterEndHour': waterEndHour,
+      };
 }

@@ -21,6 +21,7 @@ class UserProfileDto {
     this.waterGoalMl,
     this.timezone,
     this.createdAt,
+    this.reminderSettings,
   });
 
   /// Reads a document body defensively: every field may be missing, and a
@@ -52,6 +53,7 @@ class UserProfileDto {
       timezone: data['timezone'] as String?,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       onboardingComplete: data['onboardingComplete'] as bool? ?? false,
+      reminderSettings: data['reminderSettings'] as Json?,
     );
   }
 
@@ -72,6 +74,10 @@ class UserProfileDto {
   final DateTime? createdAt;
   final bool onboardingComplete;
 
+  /// Raw nested map, exactly as stored. Mapped to `ReminderSettings` later,
+  /// same split as `gender`.
+  final Json? reminderSettings;
+
   /// Body for a `set(..., SetOptions(merge: true))` write.
   ///
   /// `uid` is not included: it is the document ID, and storing it twice
@@ -90,6 +96,7 @@ class UserProfileDto {
         if (stepGoal != null) 'stepGoal': stepGoal,
         if (waterGoalMl != null) 'waterGoalMl': waterGoalMl,
         if (timezone != null) 'timezone': timezone,
+        if (reminderSettings != null) 'reminderSettings': reminderSettings,
         'onboardingComplete': onboardingComplete,
         if (createdAt == null) 'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
