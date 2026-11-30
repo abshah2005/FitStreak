@@ -22,6 +22,11 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # Pinned to the version this project is developed against, not
+          # "whatever's newest today" — floating on `channel: stable` broke
+          # CI the moment a newer stable release started flagging
+          # `package:flutter/material.dart` itself as deprecated.
+          flutter-version: "3.47.5"
           channel: stable
           cache: true
 
