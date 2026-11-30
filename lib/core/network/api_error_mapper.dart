@@ -47,7 +47,8 @@ abstract final class ApiErrorMapper {
     return ServerException(statusCode: status, message: serverMessage ?? 'Request failed ($status).');
   }
 
-  /// Most APIs send `{ "message": "..." }` on errors. DummyJSON does.
+  /// Our Express backend sends `{ "message": "..." }` on every error, so
+  /// this reads that one field and ignores anything else in the body.
   static String? _serverMessage(Object? body) {
     if (body is Map<String, dynamic>) {
       final message = body['message'];

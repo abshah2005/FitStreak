@@ -4,28 +4,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth.dart';
-import '../../features/products/products.dart';
+import '../../features/dashboard/dashboard.dart';
+import '../../features/habits/habits.dart';
 import '../../features/profile/profile.dart';
 import '../shell/home_shell.dart';
 
-/// The router is the only place that decides WHERE the user can be.
+/// The router is the only place that decides *where* the user can be.
 ///
-/// Screens never check "am I logged in?". Instead, [_redirect] runs on every
-/// navigation and every time the session changes, and sends the user to the
-/// right place. Sign out from anywhere -> you land on /login. Token dies in
-/// the background -> same thing. No screen has to handle it.
+/// No screen ever asks "am I signed in?" or "have I onboarded?". Instead
+/// [redirectFor] runs on every navigation and every time the session or the
+/// profile document changes. Sign out from anywhere and you land on the
+/// login screen; finish onboarding and you land on Today. Nothing else has
+/// to know.
 final appRouterProvider = Provider<GoRouter>((ref) {
-  // GoRouter needs a Listenable to know when to re-run redirect. We bump
-  // this every time the session state changes.
-  final sessionChanges = ValueNotifier<int>(0);
-  ref.listen(sessionControllerProvider, (previous, next) => sessionChanges.value++);
+  // GoRouter needs a Listenable to know when to re-run the redirect. Both
+  // inputs to the decision bump it.
+  final refreshSignal = ValueNotifier<int>(0);
+  ref.listen(sessionProvider, (_, __) => refreshSignal.value++);
+  ref.listen(userProfileProvider, (_, __) => refreshSignal.value++);
 
   final router = GoRouter(
     initialLocation: AuthRoutes.splash,
     debugLogDiagnostics: kDebugMode,
-    refreshListenable: sessionChanges,
-    redirect: (context, state) =>
-        _redirect(ref.read(sessionControllerProvider), state.matchedLocation),
+    refreshListenable: refreshSignal,
+    redirect: (context, state) => redirectFor(
+      session: ref.read(sessionProvider),
+      profile: ref.read(userProfileProvider),
+      location: state.matchedLocation,
+    ),
     routes: [
       GoRoute(
         path: AuthRoutes.splash,
@@ -35,27 +41,47 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AuthRoutes.login,
         builder: (context, state) => const LoginScreen(),
       ),
+      GoRoute(
+        path: AuthRoutes.register,
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AuthRoutes.forgotPassword,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      // Outside the tab shell: until this is done there is nothing to
+      // navigate to.
+      GoRoute(
+        path: ProfileRoutes.onboarding,
+        builder: (context, state) => const ProfileFormScreen(),
+      ),
       // Bottom-nav shell. Each branch keeps its own navigation stack, so
-      // switching tabs doesn't lose your scroll position or open detail page.
+      // switching tabs does not lose a scroll position or an open screen.
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => HomeShell(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) =>
+            HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: ProductsRoutes.list,
-                builder: (context, state) => const ProductsListScreen(),
-                routes: [
-                  GoRoute(
-                    path: ProductsRoutes.detailSegment,
-                    builder: (context, state) {
-                      final id = int.tryParse(state.pathParameters['id'] ?? '');
-                      return id == null
-                          ? const _NotFoundScreen()
-                          : ProductDetailScreen(productId: id);
-                    },
-                  ),
-                ],
+                path: DashboardRoutes.today,
+                builder: (context, state) => const TodayScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: HabitsRoutes.list,
+                builder: (context, state) => const HabitsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: DashboardRoutes.progress,
+                builder: (context, state) => const ProgressScreen(),
               ),
             ],
           ),
@@ -64,6 +90,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: ProfileRoutes.profile,
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: ProfileRoutes.editSegment,
+                    builder: (context, state) =>
+                        const ProfileFormScreen(isEditing: true),
+                  ),
+                ],
               ),
             ],
           ),
@@ -75,29 +108,62 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   ref.onDispose(() {
     router.dispose();
-    sessionChanges.dispose();
+    refreshSignal.dispose();
   });
   return router;
 });
 
-/// Pure function: (session, where you are) -> where you should be, or null
-/// to stay. Pure means easy to unit test (see test/app/redirect_test.dart).
+/// Pure function: (session, profile, where you are) -> where you should be,
+/// or null to stay put.
+///
+/// Pure so it can be unit-tested exhaustively without a widget tree — see
+/// `test/app/redirect_test.dart`. Every rule about who can see what lives
+/// here and nowhere else.
 @visibleForTesting
-String? redirectFor(AsyncValue<SessionState> session, String location) =>
-    _redirect(session, location);
-
-String? _redirect(AsyncValue<SessionState> session, String location) {
+String? redirectFor({
+  required AsyncValue<SessionState> session,
+  required AsyncValue<UserProfile?> profile,
+  required String location,
+}) {
   final onSplash = location == AuthRoutes.splash;
-  final onLogin = location == AuthRoutes.login;
+  final onOnboarding = location == ProfileRoutes.onboarding;
 
-  return switch (session) {
-    // Signed in: keep them out of splash and login.
-    AsyncData(value: Authenticated()) => onSplash || onLogin ? ProductsRoutes.list : null,
-    // Signed out: only the login screen is allowed.
-    AsyncData(value: Unauthenticated()) => onLogin ? null : AuthRoutes.login,
-    // Still checking, or the check failed: the splash screen handles both.
-    _ => onSplash ? null : AuthRoutes.splash,
-  };
+  // 1. Firebase has not told us who the user is yet, or the check failed.
+  //    The splash screen covers both, including the retry.
+  final sessionState = session.value;
+  if (sessionState == null) return onSplash ? null : AuthRoutes.splash;
+
+  // 2. Signed out: only the public auth screens are allowed. Splash is in
+  //    `publicRoutes` but is excluded here — there is nothing left to wait
+  //    for, so sitting on a spinner would be a dead end.
+  if (sessionState is Unauthenticated) {
+    final allowed = !onSplash && AuthRoutes.publicRoutes.contains(location);
+    return allowed ? null : AuthRoutes.login;
+  }
+
+  // 3. Signed in, still reading the profile document for the first time.
+  if (profile.isLoading && !profile.hasValue) {
+    return onSplash ? null : AuthRoutes.splash;
+  }
+
+  // A missing document, or one that never finished onboarding, both mean
+  // the same thing.
+  final profileValue = profile.value;
+  final needsOnboarding =
+      profile.hasValue && (profileValue == null || !profileValue.onboardingComplete);
+
+  if (needsOnboarding) return onOnboarding ? null : ProfileRoutes.onboarding;
+
+  // If the profile could not be read at all (`hasError` with no value) we
+  // deliberately fall through to the app rather than trapping the user on a
+  // spinner or forcing them back through onboarding, which could overwrite
+  // a profile that exists. The screens show the error with a retry.
+
+  // 4. Fully set up: keep them out of the auth screens and onboarding.
+  if (onOnboarding || AuthRoutes.publicRoutes.contains(location)) {
+    return DashboardRoutes.today;
+  }
+  return null;
 }
 
 class _NotFoundScreen extends StatelessWidget {
@@ -114,8 +180,8 @@ class _NotFoundScreen extends StatelessWidget {
             const Text('Page not found'),
             const SizedBox(height: 12),
             TextButton(
-              onPressed: () => context.go(ProductsRoutes.list),
-              child: const Text('Go to products'),
+              onPressed: () => context.go(DashboardRoutes.today),
+              child: const Text('Go to today'),
             ),
           ],
         ),

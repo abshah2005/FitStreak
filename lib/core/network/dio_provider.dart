@@ -2,21 +2,20 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/auth_event_bus.dart';
 import '../config/app_config.dart';
-import '../storage/token_storage.dart';
-import 'auth_interceptor.dart';
-import 'certificate_pinning.dart';
+import '../firebase/firebase_providers.dart';
 import 'debug_log_interceptor.dart';
+import 'firebase_token_interceptor.dart';
 
-/// The single configured HTTP client for the whole app.
+/// The single configured HTTP client, used only for the Express backend.
 ///
-/// Every feature API receives this through `ref.watch(dioProvider)`, so
-/// timeouts, auth and pinning are set up once, here, and nowhere else.
-/// In tests you replace it with `dioProvider.overrideWithValue(fakeDio)`.
+/// Firestore and Firebase Auth do **not** go through here: their SDKs have
+/// their own transport, offline queue and retry logic. This client exists for
+/// the things Firestore cannot do from the phone — aggregates, streak
+/// recalculation, leaderboards and report exports (Phase 6).
 final dioProvider = Provider<Dio>((ref) {
   final options = BaseOptions(
-    baseUrl: AppConfig.baseUrl,
+    baseUrl: AppConfig.apiBaseUrl,
     connectTimeout: AppConfig.connectTimeout,
     receiveTimeout: AppConfig.receiveTimeout,
     sendTimeout: AppConfig.connectTimeout,
@@ -25,31 +24,27 @@ final dioProvider = Provider<Dio>((ref) {
     headers: const {'Accept': 'application/json'},
   );
 
-  // Bare client for token refresh + retry (see AuthInterceptor for why).
-  final plainDio = Dio(options);
+  // Bare client used only to replay a request after a forced token refresh.
+  // It has no interceptors, so a retry cannot recurse.
+  final retryClient = Dio(options);
   final dio = Dio(options);
-
-  applyCertificatePinning(plainDio);
-  applyCertificatePinning(dio);
 
   if (kDebugMode) {
     final logger = DebugLogInterceptor();
-    plainDio.interceptors.add(logger);
+    retryClient.interceptors.add(logger);
     dio.interceptors.add(logger);
   }
 
-  final bus = ref.watch(authEventBusProvider);
   dio.interceptors.add(
-    AuthInterceptor(
-      tokenStorage: ref.watch(tokenStorageProvider),
-      plainDio: plainDio,
-      onSessionExpired: () => bus.emit(AuthEvent.sessionExpired),
+    FirebaseTokenInterceptor(
+      auth: ref.watch(firebaseAuthProvider),
+      retryClient: retryClient,
     ),
   );
 
   ref.onDispose(() {
     dio.close(force: true);
-    plainDio.close(force: true);
+    retryClient.close(force: true);
   });
 
   return dio;

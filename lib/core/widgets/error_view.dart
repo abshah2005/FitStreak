@@ -19,6 +19,8 @@ class ErrorView extends StatelessWidget {
   IconData get _icon => switch (error) {
         NetworkException() || RequestTimeoutException() => Icons.cloud_off_rounded,
         UnauthorizedException() => Icons.lock_outline_rounded,
+        PermissionDeniedException() => Icons.privacy_tip_outlined,
+        SensorUnavailableException() => Icons.sensors_off_rounded,
         NotFoundException() => Icons.search_off_rounded,
         _ => Icons.error_outline_rounded,
       };

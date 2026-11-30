@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "533091059602",
+    "project_id": "my-first-app-ff04c",
+    "storage_bucket": "my-first-app-ff04c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:533091059602:android:2cc9cec9dbf8d6d788634b",
+        "android_client_info": {
+          "package_name": "com.example.my_first_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "533091059602-61t3c20kmhrr4v2hbjd86an1b96atjot.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0vqZKcFbNPHv1ldSF7ud3916-c_CRXQs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "533091059602-61t3c20kmhrr4v2hbjd86an1b96atjot.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:533091059602:android:4c47a715e17b146f88634b",
+        "android_client_info": {
+          "package_name": "com.shamaim.fitsreak"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "533091059602-3ee6ukansqbdf6mdbgomksnfn2a1ropq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.shamaim.fitsreak",
+            "certificate_hash": "9b2f85befbca61f15a3fd3741c0ed3597c0843d2"
+          }
+        },
+        {
+          "client_id": "533091059602-61t3c20kmhrr4v2hbjd86an1b96atjot.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0vqZKcFbNPHv1ldSF7ud3916-c_CRXQs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "533091059602-61t3c20kmhrr4v2hbjd86an1b96atjot.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

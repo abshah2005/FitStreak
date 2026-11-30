@@ -58,6 +58,46 @@ final class InsecureConnectionException extends AppException {
   ]);
 }
 
+/// The user backed out of something they started, for example dismissing the
+/// Google account picker.
+///
+/// Not a failure. ViewModels catch this one and simply stop their loading
+/// spinner — showing "an error occurred" because someone changed their mind
+/// is the most common way a sign-in screen feels broken.
+final class OperationCancelledException extends AppException {
+  const OperationCancelledException([super.message = 'Cancelled.']);
+}
+
+/// The user declined a runtime permission we cannot work without, such as
+/// activity recognition for the step counter.
+///
+/// Carries [permissionLabel] so one screen can say "Allow activity
+/// recognition" and another "Allow notifications" from the same error type,
+/// and [isPermanent] when the user picked "Don't ask again" — in that case
+/// the only way forward is the system settings screen.
+final class PermissionDeniedException extends AppException {
+  const PermissionDeniedException({
+    required this.permissionLabel,
+    this.isPermanent = false,
+    String? message,
+  }) : super(message ?? 'FitStreak needs permission to continue.');
+
+  final String permissionLabel;
+  final bool isPermanent;
+}
+
+/// This phone has no step-counting hardware.
+///
+/// Not every Android device exposes `TYPE_STEP_COUNTER`, especially older or
+/// budget models. The steps feature catches this and offers manual entry
+/// instead of showing a broken screen.
+final class SensorUnavailableException extends AppException {
+  const SensorUnavailableException([
+    super.message = 'This phone does not have a step sensor. '
+        'You can still enter your steps by hand.',
+  ]);
+}
+
 final class UnknownException extends AppException {
   const UnknownException([
     super.message = 'Something unexpected happened.',

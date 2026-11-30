@@ -1,15 +1,17 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../application/session_controller.dart';
-import '../../application/session_state.dart';
+import '../../../../core/firebase/firebase_bootstrap.dart';
+import '../../../../core/validation/validators.dart';
+import '../../auth_routes.dart';
+import '../../../../core/widgets/inline_error_banner.dart';
+import '../widgets/auth_scaffold.dart';
+import '../widgets/google_sign_in_button.dart';
+import '../widgets/or_divider.dart';
+import '../widgets/password_field.dart';
 import 'login_view_model.dart';
 
-/// The View. It only does three things:
-///   1. `ref.watch` the ViewModel and draw whatever state it has.
-///   2. Forward user actions to the ViewModel.
-///   3. Own purely visual things (text controllers, password visibility).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -18,165 +20,118 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _username = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _obscure = true;
 
   @override
   void dispose() {
-    _username.dispose();
+    _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
   void _submit() {
+    // Dismiss the keyboard so the error banner is not hidden behind it.
     FocusScope.of(context).unfocus();
-    ref.read(loginViewModelProvider.notifier).submit(
-          username: _username.text,
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    ref.read(loginViewModelProvider.notifier).signIn(
+          email: _email.text,
           password: _password.text,
         );
-  }
-
-  void _fillDemoCredentials() {
-    // Public test account documented at https://dummyjson.com/docs/auth
-    _username.text = 'emilys';
-    _password.text = 'emilyspass';
-    ref.read(loginViewModelProvider.notifier).clearError();
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(loginViewModelProvider);
-    final signOutReason = switch (ref.watch(sessionControllerProvider).value) {
-      Unauthenticated(:final reason) => reason,
-      _ => null,
-    };
-    final theme = Theme.of(context);
+    final viewModel = ref.read(loginViewModelProvider.notifier);
+    final googleReady = ref.watch(firebaseBootstrapProvider).googleSignInReady;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(Icons.storefront_rounded, size: 56, color: theme.colorScheme.primary),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Welcome back',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Sign in to browse the catalogue',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 32),
-                    if (_bannerFor(signOutReason) case final banner?) ...[
-                      _InfoBanner(text: banner),
-                      const SizedBox(height: 16),
-                    ],
-                    TextField(
-                      controller: _username,
-                      enabled: !state.isSubmitting,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
-                      decoration: const InputDecoration(
-                        labelText: 'Username',
-                        prefixIcon: Icon(Icons.person_outline_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _password,
-                      enabled: !state.isSubmitting,
-                      obscureText: _obscure,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Show password' : 'Hide password',
-                          icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                        ),
-                      ),
-                    ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        state.errorMessage!,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: state.isSubmitting ? null : _submit,
-                      child: state.isSubmitting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
-                            )
-                          : const Text('Sign in'),
-                    ),
-                    if (kDebugMode) ...[
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: state.isSubmitting ? null : _fillDemoCredentials,
-                        child: const Text('Use demo account (emilys)'),
-                      ),
-                    ],
-                  ],
+    return AuthScaffold(
+      title: 'Welcome back',
+      subtitle: 'Sign in to keep your streak going.',
+      children: [
+        InlineErrorBanner(error: state.error),
+        Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _email,
+                  enabled: !state.isBusy,
+                  validator: Validators.email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  onChanged: (_) => viewModel.clearError(),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 14),
+                PasswordField(
+                  controller: _password,
+                  label: 'Password',
+                  enabled: !state.isBusy,
+                  validator: Validators.loginPassword,
+                  onSubmitted: _submit,
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  String? _bannerFor(SignOutReason? reason) => switch (reason) {
-        SignOutReason.sessionExpired => 'Your session expired. Please sign in again.',
-        SignOutReason.inactivity => 'You were signed out after a period of inactivity.',
-        SignOutReason.userRequested || null => null,
-      };
-}
-
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: state.isBusy
+                ? null
+                : () => context.push(AuthRoutes.forgotPassword),
+            child: const Text('Forgot password?'),
+          ),
+        ),
+        const SizedBox(height: 4),
+        FilledButton(
+          onPressed: state.isBusy ? null : _submit,
+          child: state.isSubmittingEmail
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Sign in'),
+        ),
+        if (googleReady) ...[
+          const SizedBox(height: 20),
+          const OrDivider(),
+          const SizedBox(height: 20),
+          GoogleSignInButton(
+            isLoading: state.isSubmittingGoogle,
+            onPressed: state.isBusy ? null : viewModel.signInWithGoogle,
+          ),
+        ],
+        const SizedBox(height: 24),
+        // Wrap, not Row: at a large font scale or in a narrow window the
+        // label and the button do not fit on one line, and a Row would
+        // overflow rather than reflow.
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Icon(Icons.info_outline_rounded, color: scheme.onSecondaryContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(text, style: TextStyle(color: scheme.onSecondaryContainer)),
+            const Text("Don't have an account?"),
+            TextButton(
+              onPressed:
+                  state.isBusy ? null : () => context.push(AuthRoutes.register),
+              child: const Text('Sign up'),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

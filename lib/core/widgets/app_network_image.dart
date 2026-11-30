@@ -10,11 +10,17 @@ class AppNetworkImage extends StatelessWidget {
     required this.url,
     this.fit = BoxFit.cover,
     this.borderRadius = BorderRadius.zero,
+    this.errorWidget,
   });
 
   final String url;
   final BoxFit fit;
   final BorderRadius borderRadius;
+
+  /// Shown instead of the generic broken-image icon when the image fails or
+  /// the URL is empty. An avatar wants initials here, not a torn-page icon
+  /// where someone's face should be.
+  final Widget? errorWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -23,22 +29,25 @@ class AppNetworkImage extends StatelessWidget {
       child: const SizedBox.expand(),
     );
 
+    final fallback = errorWidget ??
+        Stack(
+          fit: StackFit.expand,
+          children: [
+            placeholder,
+            const Center(child: Icon(Icons.broken_image_outlined)),
+          ],
+        );
+
     return ClipRRect(
       borderRadius: borderRadius,
       child: url.isEmpty
-          ? placeholder
+          ? fallback
           : Image.network(
               url,
               fit: fit,
               loadingBuilder: (context, child, progress) =>
                   progress == null ? child : placeholder,
-              errorBuilder: (context, error, stack) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  placeholder,
-                  const Center(child: Icon(Icons.broken_image_outlined)),
-                ],
-              ),
+              errorBuilder: (context, error, stack) => fallback,
             ),
     );
   }

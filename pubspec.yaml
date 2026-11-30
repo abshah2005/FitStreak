@@ -1,7 +1,8 @@
-name: storefront
+name: fitstreak
 description: >-
-  Learning project: a network-only Flutter app built with a production-style
-  feature-first MVVM architecture (Riverpod 3 + Dio + go_router).
+  FitStreak: daily habit and step tracker. Counts steps from the device
+  pedometer, logs water in one tap, tracks custom habits, and keeps you
+  consistent with reminders, streaks and badges. Android only.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,28 +10,29 @@ environment:
   sdk: '>=3.5.0 <4.0.0'
 
 dependencies:
+  cloud_firestore: ^7.1.0
+  connectivity_plus: ^7.3.2
+  dio: ^5.11.1
+  firebase_auth: ^7.0.1
+  firebase_core: ^5.1.0
+  fl_chart: ^1.3.0
   flutter:
     sdk: flutter
-
-  # State management + dependency injection
-  flutter_riverpod: ^3.0.0
-
-  # Networking
-  dio: ^5.4.0
-  crypto: ^3.0.3 # sha256 for certificate pinning
-
-  # Routing (kept below 18: v18 moved to the new material_ui package)
-  go_router: '>=14.0.0 <18.0.0'
-
-  # Security + platform
-  flutter_secure_storage: '>=9.0.0 <12.0.0'
-  connectivity_plus: '>=6.0.0 <8.0.0'
+  flutter_local_notifications: ^22.3.2
+  flutter_riverpod: ^3.4.3
+  flutter_timezone: ^5.1.1
+  go_router: ^18.1.1
+  google_sign_in: ^7.2.0
+  pedometer: ^4.2.0
+  permission_handler: ^13.0.2
+  shared_preferences: ^2.5.6
+  timezone: ^0.11.2
 
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
-  flutter_lints: '>=4.0.0 <7.0.0'
-  mocktail: ^1.0.0
+  mocktail: ^1.0.5
 
 flutter:
   uses-material-design: true

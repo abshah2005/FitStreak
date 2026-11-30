@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppTheme.seed in lib/core/theme/app_theme.dart — kept in sync by hand
+         since the splash is native and can't read the Dart constant. -->
+    <color name="splash_background">#FF00BFA5</color>
+</resources>

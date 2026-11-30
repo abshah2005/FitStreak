@@ -1,0 +1,89 @@
+rules_version = '2';
+
+// FitStreak security rules.
+//
+// Deploy with:
+//   firebase deploy --only firestore:rules
+//
+// Two ideas run through this file.
+//
+// 1. Everything lives under `users/{uid}`, so "you may only touch your own
+//    data" is one condition applied at each level rather than a `uid` check
+//    repeated inside every document.
+//
+// 2. Anything the user could gain by lying about is server-written only:
+//    streaks and achievements. The Admin SDK used by the Express backend
+//    bypasses these rules entirely, so `allow write: if false` still lets
+//    the cron job write them while making them unforgeable from the phone.
+//
+// This file and `lib/core/firebase/firestore_refs.dart` describe the same
+// layout. When the shape changes, both change together.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Goals are mirrored by Validators in the app. Checking them here too
+    // means a tampered client cannot write a goal of zero and divide the
+    // dashboard's progress rings by it.
+    function validGoals() {
+      let data = request.resource.data;
+      return (!('stepGoal' in data)
+                || (data.stepGoal is int
+                    && data.stepGoal >= 500
+                    && data.stepGoal <= 100000))
+          && (!('waterGoalMl' in data)
+                || (data.waterGoalMl is int
+                    && data.waterGoalMl >= 500
+                    && data.waterGoalMl <= 8000));
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validGoals();
+      // Account deletion goes through the backend so it can clean up
+      // subcollections, which a client-side delete would orphan.
+      allow delete: if false;
+
+      // Rules do not cascade into subcollections, so each one is explicit.
+
+      match /habits/{habitId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /dailyLogs/{day} {
+        allow read, write: if isOwner(uid);
+
+        match /waterEntries/{entryId} {
+          allow read, write: if isOwner(uid);
+        }
+      }
+
+      // ---- Server-written only ----
+
+      match /achievements/{badgeId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
+      match /streaks/{streakId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // Friends and the leaderboard are Phase 8. Denied until the rules for
+    // them are written and tested — an open collection is worse than a
+    // missing feature.
+    match /friends/{edgeId} {
+      allow read, write: if false;
+    }
+  }
+}

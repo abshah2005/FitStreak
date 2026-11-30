@@ -1,60 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/error/result.dart';
-import '../../application/session_controller.dart';
 import '../../data/auth_repository.dart';
-import 'login_state.dart';
+import '../auth_form_state.dart';
+import '../auth_form_view_model.dart';
 
-/// ViewModel for the login screen.
-///
-/// - Holds UI state ([LoginState]).
-/// - Exposes actions the View can call ([submit]).
-/// - Talks to the repository, never to Dio.
-/// - Knows nothing about widgets or BuildContext, so it is unit-testable.
-///
-/// Navigation after success is NOT done here. We tell the SessionController
-/// the user signed in; the router reacts to that and moves to Products.
-class LoginViewModel extends Notifier<LoginState> {
-  @override
-  LoginState build() => const LoginState();
+class LoginViewModel extends AuthFormViewModel {
+  Future<void> signIn({required String email, required String password}) =>
+      run(() => ref
+          .read(authRepositoryProvider)
+          .signIn(email: email, password: password));
 
-  Future<void> submit({required String username, required String password}) async {
-    if (state.isSubmitting) return;
-
-    final validationError = _validate(username, password);
-    if (validationError != null) {
-      state = state.copyWith(errorMessage: validationError);
-      return;
-    }
-
-    state = state.copyWith(isSubmitting: true, clearError: true);
-
-    final result = await ref
-        .read(authRepositoryProvider)
-        .login(username: username.trim(), password: password);
-
-    if (!ref.mounted) return;
-
-    switch (result) {
-      case Success(:final data):
-        // The router redirects away from /login, which disposes this
-        // ViewModel, so don't touch `state` after this line.
-        ref.read(sessionControllerProvider.notifier).signedIn(data);
-      case Failure(:final error):
-        state = state.copyWith(isSubmitting: false, errorMessage: error.message);
-    }
-  }
-
-  void clearError() {
-    if (state.errorMessage != null) state = state.copyWith(clearError: true);
-  }
-
-  String? _validate(String username, String password) {
-    if (username.trim().isEmpty) return 'Please enter your username.';
-    if (password.isEmpty) return 'Please enter your password.';
-    return null;
-  }
+  Future<void> signInWithGoogle() => run(
+        () => ref.read(authRepositoryProvider).signInWithGoogle(),
+        isGoogle: true,
+      );
 }
 
-final loginViewModelProvider =
-    NotifierProvider.autoDispose<LoginViewModel, LoginState>(LoginViewModel.new);
+/// Screen state, so it is disposed with the screen. Contrast with
+/// `sessionProvider`, which is app-wide and must outlive every screen.
+final loginViewModelProvider = NotifierProvider<LoginViewModel, AuthFormState>(
+  LoginViewModel.new,
+  isAutoDispose: true,
+);

@@ -1,18 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'app/app.dart';
+import 'core/firebase/firebase_bootstrap.dart';
+import 'core/prefs/local_prefs.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // All three have to finish before the first frame:
+  //   - the timezone database, because reminders are scheduled in local time
+  //     and because the user's zone is stored on their profile
+  //   - Firebase, because the router's first decision needs the auth state
+  //   - preferences, because the theme is read synchronously while building
+  await _initialiseTimeZones();
+  final bootstrap = await bootstrapFirebase();
+  final prefs = await SharedPreferences.getInstance();
 
   runApp(
     ProviderScope(
-      // Riverpod 3 retries failed providers automatically by default. For a
-      // network-only app with sensitive data we want explicit "Try again"
-      // buttons instead of silent background retries.
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        firebaseBootstrapProvider.overrideWithValue(bootstrap),
+      ],
+      // Riverpod 3 retries failed providers in the background by default. We
+      // want visible "Try again" buttons instead of silent retries, so the
+      // user always knows whether what they are looking at is current.
       retry: (retryCount, error) => null,
-      child: const StorefrontApp(),
+      child: const FitStreakApp(),
     ),
   );
+}
+
+/// `flutter_local_notifications` schedules in a named IANA zone rather than a
+/// raw UTC offset, so a reminder set for 8am stays at 8am across a
+/// daylight-saving change. That needs the tz database loaded and the local
+/// zone set once, here. `tz.local` is read later when storing the user's
+/// timezone on their profile.
+Future<void> _initialiseTimeZones() async {
+  tz_data.initializeTimeZones();
+  final local = await FlutterTimezone.getLocalTimezone();
+  tz.setLocalLocation(tz.getLocation(local.identifier));
 }

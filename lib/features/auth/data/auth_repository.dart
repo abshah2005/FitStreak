@@ -1,49 +1,55 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/error/request_guard.dart';
 import '../../../core/error/result.dart';
-import '../../../core/network/request_guard.dart';
-import '../../../core/storage/token_storage.dart';
-import '../models/user.dart';
+import '../models/app_user.dart';
 import 'auth_api.dart';
-import 'mappers/user_mapper.dart';
 
-/// Single source of truth for "who is signed in".
+/// The auth feature's single source of truth.
 ///
-/// It coordinates two data sources (the API and secure token storage) and
-/// hides both from the rest of the app. Callers get a [Result], never an
-/// exception, and never see a DTO or a token.
+/// ViewModels call this, never [AuthApi] directly. Every method returns a
+/// [Result], so no screen needs a try/catch and no Firebase error code can
+/// reach the UI.
+///
+/// Note what is **not** here: no "restore session", no stored tokens, no
+/// refresh logic. Firebase persists the session itself, and
+/// `authStateChanges` reports it — see `session_controller.dart`.
 class AuthRepository {
-  AuthRepository({required AuthApi api, required TokenStorage tokenStorage})
-      : _api = api,
-        _tokenStorage = tokenStorage;
+  AuthRepository(this._api);
 
   final AuthApi _api;
-  final TokenStorage _tokenStorage;
 
-  Future<Result<User>> login({required String username, required String password}) =>
-      guardRequest(() async {
-        final dto = await _api.login(username: username, password: password);
-        await _tokenStorage.saveTokens(
-          accessToken: dto.accessToken,
-          refreshToken: dto.refreshToken,
-        );
-        return dto.user.toModel();
-      });
+  Future<Result<AppUser>> signUp({
+    required String email,
+    required String password,
+    required String name,
+  }) =>
+      guardRequest(() async => AppUser.fromFirebase(
+            await _api.signUp(
+              email: email.trim(),
+              password: password,
+              name: name.trim(),
+            ),
+          ));
 
-  /// Validates the stored session against the server (`GET /auth/me`).
-  Future<Result<User>> currentUser() =>
-      guardRequest(() async => (await _api.currentUser()).toModel());
+  Future<Result<AppUser>> signIn({
+    required String email,
+    required String password,
+  }) =>
+      guardRequest(() async => AppUser.fromFirebase(
+            await _api.signIn(email: email.trim(), password: password),
+          ));
 
-  Future<bool> hasStoredSession() async => await _tokenStorage.readRefreshToken() != null;
+  Future<Result<AppUser>> signInWithGoogle() => guardRequest(
+        () async => AppUser.fromFirebase(await _api.signInWithGoogle()),
+      );
 
-  /// DummyJSON has no logout endpoint. With a real backend you would also
-  /// call it here to revoke the refresh token server-side.
-  Future<void> logout() => _tokenStorage.clear();
+  Future<Result<void>> sendPasswordReset(String email) =>
+      guardRequest(() => _api.sendPasswordReset(email.trim()));
+
+  Future<Result<void>> signOut() => guardRequest(_api.signOut);
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepository(
-    api: ref.watch(authApiProvider),
-    tokenStorage: ref.watch(tokenStorageProvider),
-  ),
+  (ref) => AuthRepository(ref.watch(authApiProvider)),
 );

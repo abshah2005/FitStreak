@@ -44,5 +44,19 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Gradle / Android build output. The android/ folder itself IS tracked:
+# its manifest and gradle config are hand-written and part of the project.
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+
+# Secrets. google-services.json is client config and safe to commit, but a
+# Firebase Admin service-account key is a private key — it must never be.
+**/serviceAccountKey.json
+**/service-account*.json
+.env
+.env.*
+
 # Widget Preview related
 .widget_preview/
