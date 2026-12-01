@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/design/tokens.dart';
 import '../../../../core/firebase/firebase_bootstrap.dart';
+import '../../../../core/ui/ui.dart';
 import '../../../../core/validation/validators.dart';
-import '../../../../core/widgets/inline_error_banner.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/google_sign_in_button.dart';
 import '../widgets/or_divider.dart';
-import '../widgets/password_field.dart';
 import 'register_view_model.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -18,11 +18,11 @@ class RegisterScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  final _confirm = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _email = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
 
   @override
   void dispose() {
@@ -45,6 +45,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final space = context.space;
     final state = ref.watch(registerViewModelProvider);
     final viewModel = ref.read(registerViewModelProvider.notifier);
     final googleReady = ref.watch(firebaseBootstrapProvider).googleSignInReady;
@@ -54,82 +55,71 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       title: 'Create your account',
       subtitle: 'Your habits and progress sync to the cloud, so a new phone '
           'changes nothing.',
-      children: [
-        InlineErrorBanner(error: state.error),
+      children: <Widget>[
+        FieldError(message: state.error?.message),
+        SizedBox(height: space.md),
         Form(
           key: _formKey,
           child: AutofillGroup(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
+              children: <Widget>[
+                AppField(
                   controller: _name,
+                  label: 'Name',
+                  icon: Icons.person_outline_rounded,
                   enabled: !state.isBusy,
                   validator: Validators.name,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name],
+                  autofillHints: const <String>[AutofillHints.name],
                   onChanged: (_) => viewModel.clearError(),
-                  decoration: const InputDecoration(
-                    labelText: 'Name',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
-                  ),
                 ),
-                const SizedBox(height: 14),
-                TextFormField(
+                SizedBox(height: space.lg),
+                AppField(
                   controller: _email,
+                  label: 'Email',
+                  icon: Icons.mail_outline_rounded,
                   enabled: !state.isBusy,
                   validator: Validators.email,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newUsername],
+                  autofillHints: const <String>[AutofillHints.newUsername],
                   onChanged: (_) => viewModel.clearError(),
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.mail_outline_rounded),
-                  ),
                 ),
-                const SizedBox(height: 14),
-                PasswordField(
+                SizedBox(height: space.lg),
+                AppPasswordField(
                   controller: _password,
                   label: 'Password',
                   enabled: !state.isBusy,
                   validator: Validators.password,
                   textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
+                  autofillHints: const <String>[AutofillHints.newPassword],
                 ),
-                const SizedBox(height: 14),
-                PasswordField(
+                SizedBox(height: space.lg),
+                AppPasswordField(
                   controller: _confirm,
                   label: 'Confirm password',
                   enabled: !state.isBusy,
                   validator: (value) =>
                       Validators.confirmPassword(value, _password.text),
-                  autofillHints: const [AutofillHints.newPassword],
+                  autofillHints: const <String>[AutofillHints.newPassword],
                   onSubmitted: _submit,
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        FilledButton(
+        SizedBox(height: space.xl),
+        AppButton(
+          label: 'Create account',
+          isLoading: state.isSubmittingEmail,
           onPressed: state.isBusy ? null : _submit,
-          child: state.isSubmittingEmail
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white,
-                  ),
-                )
-              : const Text('Create account'),
         ),
-        if (googleReady) ...[
-          const SizedBox(height: 20),
+        if (googleReady) ...<Widget>[
+          SizedBox(height: space.xl),
           const OrDivider(),
-          const SizedBox(height: 20),
+          SizedBox(height: space.xl),
           GoogleSignInButton(
             label: 'Sign up with Google',
             isLoading: state.isSubmittingGoogle,

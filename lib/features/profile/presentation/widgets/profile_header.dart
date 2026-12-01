@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/tokens.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../models/user_profile.dart';
 
@@ -7,6 +8,10 @@ import '../../models/user_profile.dart';
 ///
 /// Takes a plain [UserProfile] and no `ref`, which keeps it reusable and
 /// trivial to render in a widget test.
+///
+/// The avatar sits on a gradient ring — the same two brand colours as the
+/// step ring — so the one place the user's own face appears is also the one
+/// place the full gradient appears outside the hero.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.profile});
 
@@ -14,43 +19,62 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = context.colors;
+    final space = context.space;
     final photoUrl = profile.photoUrl;
+    final diameter = space.xxxl + space.lg;
 
     return Row(
-      children: [
-        ClipOval(
-          child: SizedBox(
-            height: 64,
-            width: 64,
-            child: photoUrl == null || photoUrl.isEmpty
-                ? _InitialsAvatar(name: profile.name)
-                : AppNetworkImage(
-                    url: photoUrl,
-                    // A Google avatar that fails to load must not leave a
-                    // broken-image icon where someone's face should be.
-                    errorWidget: _InitialsAvatar(name: profile.name),
-                  ),
+      children: <Widget>[
+        Container(
+          padding: EdgeInsets.all(space.xs / 2),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: colors.ringGradient,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            shape: BoxShape.circle,
+          ),
+          child: Container(
+            padding: EdgeInsets.all(space.xs / 2),
+            decoration: BoxDecoration(
+              color: colors.background,
+              shape: BoxShape.circle,
+            ),
+            child: ClipOval(
+              child: SizedBox(
+                height: diameter,
+                width: diameter,
+                child: photoUrl == null || photoUrl.isEmpty
+                    ? InitialsAvatar(name: profile.name)
+                    : AppNetworkImage(
+                        url: photoUrl,
+                        // A Google avatar that fails to load must not leave
+                        // a broken-image icon where someone's face should
+                        // be.
+                        errorWidget: InitialsAvatar(name: profile.name),
+                      ),
+              ),
+            ),
           ),
         ),
-        const SizedBox(width: 16),
+        SizedBox(width: space.lg),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               Text(
                 profile.name,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.type.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: space.xs),
               Text(
                 profile.email,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                style: context.type.label.copyWith(
+                  color: colors.textSecondary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -63,24 +87,22 @@ class ProfileHeader extends StatelessWidget {
   }
 }
 
-class _InitialsAvatar extends StatelessWidget {
-  const _InitialsAvatar({required this.name});
+/// The user's initials on a muted indigo disc, used whenever there is no
+/// photo. Public so the network-image fallback can reuse it.
+class InitialsAvatar extends StatelessWidget {
+  const InitialsAvatar({super.key, required this.name});
 
   final String name;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
     return ColoredBox(
-      color: scheme.primaryContainer,
+      color: colors.primaryMuted,
       child: Center(
         child: Text(
           _initials(name),
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: scheme.onPrimaryContainer,
-          ),
+          style: context.type.numericSmall.copyWith(color: colors.primary),
         ),
       ),
     );

@@ -2,124 +2,175 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/loading_view.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/ui/ui.dart';
 import '../application/habit_providers.dart';
 import '../habits_routes.dart';
 import '../models/habit.dart';
 import 'widgets/habit_tile.dart';
 
+/// Layout intent: a plain list, carried by the rows rather than by chrome.
+/// The screen title and the Add action sit in the header; each row shows the
+/// habit's own colour as an icon badge and a progress bar, and the icon
+/// badge is the hero that flies to the detail screen on tap.
+///
+/// Entry animation is the stagger and nothing else.
 class HabitsScreen extends ConsumerWidget {
   const HabitsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final habitsAsync = ref.watch(habitsProvider);
-    final progress = ref.watch(habitProgressProvider).value ?? const <String, int>{};
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Habits')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push(HabitsRoutes.edit),
-        tooltip: 'New habit',
-        child: const Icon(Icons.add),
+    return AppScreen(
+      title: 'Habits',
+      subtitle: 'The things you do every day',
+      trailing: TextAction(
+        label: 'Add',
+        icon: Icons.add_rounded,
+        onTap: () => context.push(HabitsRoutes.edit),
       ),
-      body: habitsAsync.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(habitsProvider),
-        ),
-        data: (habits) => habits.isEmpty
-            ? const _EmptyHabits()
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                itemCount: habits.length,
-                itemBuilder: (context, index) {
-                  final habit = habits[index];
-                  final value = progress[habit.id] ?? 0;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: GestureDetector(
-                      onTap: () => context.push(HabitsRoutes.edit, extra: habit),
-                      child: HabitTile(
-                        habit: habit,
-                        progress: value,
-                        onIncrement: () => ref
-                            .read(habitProgressControllerProvider)
-                            .increment(habit, value),
-                        onDecrement: () => ref
-                            .read(habitProgressControllerProvider)
-                            .decrement(habit, value),
-                        onLongPress: () => _confirmArchive(context, ref, habit),
-                      ),
-                    ),
-                  );
-                },
-              ),
+      body: AsyncStateSwitcher(
+        stateKey: switch (habitsAsync) {
+          AsyncError() => 'error',
+          AsyncLoading(hasValue: false) => 'loading',
+          AsyncValue(value: final habits) =>
+            (habits == null || habits.isEmpty) ? 'empty' : 'data',
+        },
+        child: switch (habitsAsync) {
+          AsyncError(:final error) => ErrorState(
+              error: error,
+              onRetry: () => ref.invalidate(habitsProvider),
+            ),
+          AsyncLoading(hasValue: false) => const SkeletonList(),
+          AsyncValue(value: final habits) => (habits == null || habits.isEmpty)
+              ? EmptyState(
+                  icon: Icons.checklist_rounded,
+                  title: 'No habits yet',
+                  message: 'Add the first one — sleep, reading, prayer, '
+                      'medicine, anything you want to track daily.',
+                  actionLabel: 'Add a habit',
+                  onAction: () => context.push(HabitsRoutes.edit),
+                )
+              : _HabitList(habits: habits),
+        },
       ),
     );
-  }
-
-  Future<void> _confirmArchive(BuildContext context, WidgetRef ref, Habit habit) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete "${habit.title}"?'),
-        content: const Text(
-          "Today's and past progress for this habit stays in your history, "
-          'but it will no longer appear in your list or remind you.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed ?? false) {
-      await ref.read(habitFormControllerProvider.notifier).archive(habit);
-    }
   }
 }
 
-class _EmptyHabits extends StatelessWidget {
-  const _EmptyHabits();
+class _HabitList extends StatelessWidget {
+  const _HabitList({required this.habits});
+
+  final List<Habit> habits;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    final space = context.space;
+
+    return ListView.separated(
+      padding: space.pageGutter.add(space.scrollBottomInset),
+      itemCount: habits.length,
+      separatorBuilder: (context, _) => SizedBox(height: space.md),
+      itemBuilder: (context, index) => StaggeredEntrance(
+        key: ValueKey<String>(habits[index].id),
+        index: index,
+        child: _HabitListRow(habit: habits[index]),
+      ),
+    );
+  }
+}
+
+/// One row. Its own `ConsumerWidget` so ticking this habit rebuilds this row
+/// and not the nine below it.
+class _HabitListRow extends ConsumerWidget {
+  const _HabitListRow({required this.habit});
+
+  final Habit habit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(
+      habitProgressProvider.select((async) => async.value?[habit.id] ?? 0),
+    );
+    final controller = ref.read(habitProgressControllerProvider);
+
+    return HabitTile(
+      habit: habit,
+      progress: progress,
+      onIncrement: () => controller.increment(habit, progress),
+      onDecrement: () => controller.decrement(habit, progress),
+      onTap: () => context.push(HabitsRoutes.detail, extra: habit),
+      onLongPress: () => confirmArchive(context, ref, habit),
+    );
+  }
+}
+
+/// Archive confirmation, as a sheet rather than an `AlertDialog`.
+///
+/// Shared with the detail screen, which has a Delete button of its own, so
+/// there is one copy of the wording and one copy of the destructive-button
+/// treatment.
+Future<void> confirmArchive(
+  BuildContext context,
+  WidgetRef ref,
+  Habit habit,
+) async {
+  final confirmed = await showAppSheet<bool>(
+    context: context,
+    builder: (sheetContext) => _ArchiveSheet(habit: habit),
+  );
+  if (confirmed ?? false) {
+    await ref.read(habitFormControllerProvider.notifier).archive(habit);
+  }
+}
+
+class _ArchiveSheet extends StatelessWidget {
+  const _ArchiveSheet({required this.habit});
+
+  final Habit habit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final space = context.space;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
             Icon(
-              Icons.checklist_rounded,
-              size: 48,
-              color: theme.colorScheme.outline,
+              Icons.delete_outline_rounded,
+              size: context.shape.iconMedium,
+              color: colors.error,
             ),
-            const SizedBox(height: 16),
-            Text('No habits yet', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              'Add the first one — sleep, reading, prayer, medicine, '
-              'anything you want to track daily.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            SizedBox(width: space.md),
+            Expanded(
+              child: Text('Delete "${habit.title}"?', style: context.type.title),
             ),
           ],
         ),
-      ),
+        SizedBox(height: space.md),
+        Text(
+          "Today's and past progress for this habit stays in your history, "
+          'but it will no longer appear in your list or remind you.',
+          style: context.type.body.copyWith(color: colors.textSecondary),
+        ),
+        SizedBox(height: space.xl),
+        AppButton(
+          label: 'Delete',
+          variant: AppButtonVariant.danger,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        SizedBox(height: space.md),
+        AppButton(
+          label: 'Keep it',
+          variant: AppButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
     );
   }
 }

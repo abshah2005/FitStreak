@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// A fixed palette rather than a colour picker: every value here has to
-/// survive a round-trip through Firestore as a plain `int`, and an open
-/// colour wheel would make habit cards accumulate hues nobody can tell
-/// apart in a list.
-const List<Color> habitColorPalette = [
-  Color(0xFF7B4DFF),
-  Color(0xFFE8710A),
-  Color(0xFF1A73E8),
-  Color(0xFF00BFA5),
-  Color(0xFFF4511E),
-  Color(0xFFD81B60),
-  Color(0xFF43A047),
-  Color(0xFF6D4C41),
-];
+import '../../../core/design/palette.dart';
+
+/// The swatches a habit can be given. Defined in [Palette] with the rest of
+/// the app's colour literals; aliased here because the habit model and its
+/// form are what actually use them.
+const List<Color> habitColorPalette = Palette.habitSwatches;
 
 /// Icon choices stored as a short key, not an `IconData`, because `IconData`
 /// is not a const-safe Firestore value across icon font versions. Mirrors

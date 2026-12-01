@@ -5,6 +5,7 @@ import 'package:fitstreak/features/auth/auth.dart';
 import 'package:fitstreak/features/profile/profile.dart';
 import 'package:fitstreak/features/steps/application/step_tracking_controller.dart';
 import 'package:fitstreak/features/steps/models/steps_state.dart';
+import 'package:fitstreak/core/ui/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,21 +85,33 @@ Future<void> _pumpApp(
   await tester.pumpAndSettle();
 }
 
+/// `AppField` renders its label as a sibling `Text` above the input rather
+/// than as an `InputDecoration.labelText`, so the field is found by walking
+/// up to the shared `AppField` and back down to its `TextField`.
+TextField _textFieldFor(WidgetTester tester, String label) =>
+    tester.widget<TextField>(
+      find.descendant(
+        of: find.ancestor(of: find.text(label), matching: find.byType(AppField)),
+        matching: find.byType(TextField),
+      ),
+    );
+
 void main() {
   group('signed in and onboarded', () {
     testWidgets('lands on the Today tab', (tester) async {
       await _pumpApp(tester, profile: _profile);
 
-      expect(find.widgetWithText(AppBar, 'Today'), findsOne);
-      expect(find.byType(NavigationBar), findsOne);
+      // The greeting carries the screen, not an AppBar title.
+      expect(find.textContaining('Good '), findsOne);
+      expect(find.byType(AppNavBar), findsOne);
     });
 
     testWidgets('has all four destinations', (tester) async {
       await _pumpApp(tester, profile: _profile);
 
-      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.destinations.length, 4);
-      expect(bar.selectedIndex, 0);
+      final bar = tester.widget<AppNavBar>(find.byType(AppNavBar));
+      expect(bar.items.length, 4);
+      expect(bar.currentIndex, 0);
     });
 
     testWidgets('each tab shows its own screen', (tester) async {
@@ -106,15 +119,15 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.checklist_outlined));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Habits'), findsOne);
+      expect(find.text('The things you do every day'), findsOne);
 
-      await tester.tap(find.byIcon(Icons.bar_chart_outlined));
+      await tester.tap(find.byIcon(Icons.insights_outlined));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Progress'), findsOne);
+      expect(find.text('How the last few days went'), findsOne);
 
-      await tester.tap(find.byIcon(Icons.today_outlined));
+      await tester.tap(find.byIcon(Icons.bolt_outlined));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Today'), findsOne);
+      expect(find.textContaining('Good '), findsOne);
     });
 
     testWidgets('the Profile tab shows the real profile', (tester) async {
@@ -123,11 +136,21 @@ void main() {
       await tester.tap(find.byIcon(Icons.person_outline_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(AppBar, 'Profile'), findsOne);
+      // 'Profile' is also the nav bar's label for this tab, so the
+      // assertion is scoped to the screen's own header.
+      expect(
+        find.descendant(
+          of: find.byType(ScreenHeader),
+          matching: find.text('Profile'),
+        ),
+        findsOne,
+      );
       expect(find.text('Emily Stone'), findsOne);
       expect(find.text('emily@example.com'), findsOne);
-      expect(find.text('10000 steps'), findsOne);
-      expect(find.text('2450 ml'), findsOne);
+      // Goals are animated counters, so the digits are grouped and the
+      // unit is a separate label beside them.
+      expect(find.text('10,000'), findsOne);
+      expect(find.text('2,450'), findsOne);
       // BMI is shown only when weight and height are both known.
       expect(find.textContaining('24.2'), findsOne);
       expect(find.textContaining('Healthy'), findsOne);
@@ -158,7 +181,8 @@ void main() {
       await tester.tap(find.text('Sign out').last);
       await tester.pumpAndSettle();
 
-      // An accidental sign-out means finding your password again.
+      // An accidental sign-out means finding your password again, so it is
+      // confirmed in a sheet.
       expect(find.text('Sign out?'), findsOne);
       expect(find.text('Cancel'), findsOne);
     });
@@ -169,8 +193,8 @@ void main() {
       await _pumpApp(tester, session: const Unauthenticated());
 
       expect(find.text('Welcome back'), findsOne);
-      expect(find.widgetWithText(FilledButton, 'Sign in'), findsOne);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.widgetWithText(AppButton, 'Sign in'), findsOne);
+      expect(find.byType(AppNavBar), findsNothing);
     });
 
     testWidgets('offers Google when it initialised', (tester) async {
@@ -192,7 +216,7 @@ void main() {
     testWidgets('validates the form before submitting', (tester) async {
       await _pumpApp(tester, session: const Unauthenticated());
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.tap(find.widgetWithText(AppButton, 'Sign in'));
       await tester.pumpAndSettle();
 
       expect(find.text('Enter your email address.'), findsOne);
@@ -204,49 +228,25 @@ void main() {
     testWidgets('is sent to onboarding, not the app', (tester) async {
       await _pumpApp(tester);
 
-      expect(find.widgetWithText(AppBar, 'A few details'), findsOne);
+      expect(find.text('A few details'), findsOne);
       expect(find.text('Skip for now'), findsOne);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(AppNavBar), findsNothing);
     });
 
     testWidgets('prefills the name from the auth identity', (tester) async {
       await _pumpApp(tester);
 
-      final field = tester.widget<TextField>(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text('Name'),
-            matching: find.byType(TextFormField),
-          ),
-          matching: find.byType(TextField),
-        ),
-      );
-      expect(field.controller?.text, 'Emily Stone');
+      expect(_textFieldFor(tester, 'Name').controller?.text, 'Emily Stone');
     });
 
     testWidgets('suggests a water goal from the weight typed', (tester) async {
       await _pumpApp(tester);
 
-      await tester.enterText(
-        find.ancestor(
-          of: find.text('Weight'),
-          matching: find.byType(TextFormField),
-        ),
-        '70',
-      );
+      await tester.enterText(find.byType(TextField).at(2), '70');
       await tester.pumpAndSettle();
 
-      final waterField = tester.widget<TextField>(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text('Water goal'),
-            matching: find.byType(TextFormField),
-          ),
-          matching: find.byType(TextField),
-        ),
-      );
       // 70 kg * 35 ml = 2450
-      expect(waterField.controller?.text, '2450');
+      expect(_textFieldFor(tester, 'Water goal').controller?.text, '2450');
     });
   });
 
@@ -273,7 +273,9 @@ void main() {
       await tester.pump();
 
       expect(find.text('FitStreak'), findsOne);
-      expect(find.byType(CircularProgressIndicator), findsOne);
+      // Loading is a shimmer, never a spinner.
+      expect(find.byType(ShimmerScope), findsOne);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
   });
 }

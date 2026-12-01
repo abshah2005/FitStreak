@@ -22,6 +22,10 @@ dependencies:
   flutter_riverpod: ^3.4.3
   flutter_timezone: ^5.1.1
   go_router: ^18.1.1
+  # Space Grotesk (tabular figures, for animating counters) and Inter (body).
+  # Bundling two variable fonts as assets would add ~700KB of binaries to a
+  # repo that currently has none.
+  google_fonts: ^6.2.1
   google_sign_in: ^7.2.0
   pedometer: ^4.2.0
   permission_handler: ^13.0.2

@@ -3,8 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/tokens.dart';
+import '../../../core/ui/ui.dart';
 import '../../../core/validation/validators.dart';
-import '../../../core/widgets/inline_error_banner.dart';
 import '../application/habit_providers.dart';
 import '../models/habit.dart';
 
@@ -12,6 +13,10 @@ import '../models/habit.dart';
 ///
 /// One form for both, like `ProfileFormScreen` — the fields are identical,
 /// only what happens on submit differs.
+///
+/// Layout intent: a live preview card at the top that updates as the icon
+/// and colour are picked, so the choice is made against the thing it will
+/// produce rather than against two abstract swatch grids.
 class HabitFormScreen extends ConsumerStatefulWidget {
   const HabitFormScreen({super.key, this.habit});
 
@@ -24,10 +29,10 @@ class HabitFormScreen extends ConsumerStatefulWidget {
 }
 
 class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _target = TextEditingController();
-  final _unit = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _title = TextEditingController();
+  final TextEditingController _target = TextEditingController();
+  final TextEditingController _unit = TextEditingController();
 
   late String _iconKey;
   late Color _color;
@@ -100,7 +105,7 @@ class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final space = context.space;
     final state = ref.watch(habitFormControllerProvider);
     final busy = state.isSubmitting;
 
@@ -110,175 +115,363 @@ class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.isEditing ? 'Edit habit' : 'New habit')),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              InlineErrorBanner(error: state.error),
-              TextFormField(
-                controller: _title,
-                enabled: !busy,
-                textCapitalization: TextCapitalization.sentences,
-                validator: (value) => (value?.trim().isEmpty ?? true)
-                    ? 'Give this habit a name.'
-                    : null,
-                decoration: const InputDecoration(labelText: 'Title'),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _target,
-                      enabled: !busy,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      validator: (value) =>
-                          Validators.goal(value, min: 1, max: 1000),
-                      decoration: const InputDecoration(labelText: 'Target'),
-                    ),
+    return AppScreen(
+      title: widget.isEditing ? 'Edit habit' : 'New habit',
+      leading: BackChevron(onTap: () => context.pop()),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: space.pageGutter.add(space.scrollBottomInset),
+          children: <Widget>[
+            FieldError(message: state.error?.message),
+            SizedBox(height: space.sm),
+            _Preview(
+              title: _title.text,
+              iconKey: _iconKey,
+              colour: _color,
+              target: int.tryParse(_target.text.trim()) ?? 1,
+              unit: _unit.text.trim(),
+            ),
+            SizedBox(height: space.xl),
+            AppField(
+              controller: _title,
+              label: 'Title',
+              icon: Icons.title_rounded,
+              enabled: !busy,
+              textCapitalization: TextCapitalization.sentences,
+              hint: 'Read for 20 minutes',
+              validator: (value) => (value?.trim().isEmpty ?? true)
+                  ? 'Give this habit a name.'
+                  : null,
+              // Rebuilds the preview as the name is typed.
+              onChanged: (_) => setState(() {}),
+            ),
+            SizedBox(height: space.lg),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: AppField(
+                    controller: _target,
+                    label: 'Target',
+                    enabled: !busy,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: <TextInputFormatter>[
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    validator: (value) =>
+                        Validators.goal(value, min: 1, max: 1000),
+                    onChanged: (_) => setState(() {}),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _unit,
-                      enabled: !busy,
-                      decoration: const InputDecoration(
-                        labelText: 'Unit',
-                        hintText: 'glasses, pages, times…',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text('Icon', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final entry in habitIconChoices.entries)
-                    _IconChoice(
-                      icon: entry.value,
-                      color: _color,
-                      selected: _iconKey == entry.key,
-                      onTap: busy ? null : () => setState(() => _iconKey = entry.key),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text('Colour', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final color in habitColorPalette)
-                    _ColorChoice(
-                      color: color,
-                      selected: _color.toARGB32() == color.toARGB32(),
-                      onTap: busy ? null : () => setState(() => _color = color),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: const Text('Reminder'),
-                  subtitle: Text(
-                    _reminderTime == null
-                        ? 'Off'
-                        : _reminderTime!.format(context),
-                  ),
-                  trailing: Switch(
-                    value: _reminderTime != null,
-                    onChanged: busy
-                        ? null
-                        : (enabled) => enabled
-                            ? _pickReminderTime()
-                            : setState(() => _reminderTime = null),
-                  ),
-                  onTap: busy || _reminderTime == null ? null : _pickReminderTime,
                 ),
-              ),
-              const SizedBox(height: 32),
-              FilledButton(
-                onPressed: busy ? null : _submit,
-                child: busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.4),
-                      )
-                    : Text(widget.isEditing ? 'Save changes' : 'Create habit'),
-              ),
-            ],
+                SizedBox(width: space.md),
+                Expanded(
+                  child: AppField(
+                    controller: _unit,
+                    label: 'Unit',
+                    enabled: !busy,
+                    hint: 'pages, times…',
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: space.xl),
+            const SectionLabel('Icon'),
+            _IconGrid(
+              selected: _iconKey,
+              colour: _color,
+              enabled: !busy,
+              onChanged: (key) => setState(() => _iconKey = key),
+            ),
+            SizedBox(height: space.xl),
+            const SectionLabel('Colour'),
+            _ColourGrid(
+              selected: _color,
+              enabled: !busy,
+              onChanged: (colour) => setState(() => _color = colour),
+            ),
+            SizedBox(height: space.xl),
+            const SectionLabel('Reminder'),
+            _ReminderRow(
+              time: _reminderTime,
+              enabled: !busy,
+              onPick: _pickReminderTime,
+              onClear: () => setState(() => _reminderTime = null),
+            ),
+            SizedBox(height: space.xxl),
+            AppButton(
+              label: widget.isEditing ? 'Save changes' : 'Create habit',
+              isLoading: busy,
+              onPressed: busy ? null : _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A live habit row built from the form's current values. Every colour and
+/// icon tap animates here, which is where the choice actually matters.
+class _Preview extends StatelessWidget {
+  const _Preview({
+    required this.title,
+    required this.iconKey,
+    required this.colour,
+    required this.target,
+    required this.unit,
+  });
+
+  final String title;
+  final String iconKey;
+  final Color colour;
+  final int target;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final space = context.space;
+    final shape = context.shape;
+    final motion = context.motion;
+
+    return AppCard(
+      tier: CardTier.raised,
+      child: Row(
+        children: <Widget>[
+          AnimatedContainer(
+            duration: motion.standard,
+            curve: motion.inPlace,
+            padding: EdgeInsets.all(space.md),
+            decoration: BoxDecoration(
+              color: colors.muted(colour),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              habitIconFor(iconKey),
+              size: shape.iconMedium,
+              color: colour,
+            ),
+          ),
+          SizedBox(width: space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title.trim().isEmpty ? 'Your new habit' : title.trim(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.bodyStrong.copyWith(
+                    color: title.trim().isEmpty
+                        ? colors.textTertiary
+                        : colors.textPrimary,
+                  ),
+                ),
+                SizedBox(height: space.xs),
+                Text(
+                  '0 / $target${unit.isEmpty ? '' : ' $unit'} today',
+                  style: context.type.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IconGrid extends StatelessWidget {
+  const _IconGrid({
+    required this.selected,
+    required this.colour,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String selected;
+  final Color colour;
+  final bool enabled;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final space = context.space;
+
+    return Wrap(
+      spacing: space.sm,
+      runSpacing: space.sm,
+      children: <Widget>[
+        for (final entry in habitIconChoices.entries)
+          _SwatchButton(
+            selected: selected == entry.key,
+            tint: colour,
+            onTap: enabled ? () => onChanged(entry.key) : null,
+            child: Icon(
+              entry.value,
+              size: context.shape.iconMedium,
+              color: selected == entry.key
+                  ? colour
+                  : context.colors.textSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ColourGrid extends StatelessWidget {
+  const _ColourGrid({
+    required this.selected,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final Color selected;
+  final bool enabled;
+  final ValueChanged<Color> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final space = context.space;
+
+    return Wrap(
+      spacing: space.sm,
+      runSpacing: space.sm,
+      children: <Widget>[
+        for (final colour in habitColorPalette)
+          _SwatchButton(
+            selected: selected.toARGB32() == colour.toARGB32(),
+            tint: colour,
+            onTap: enabled ? () => onChanged(colour) : null,
+            child: Container(
+              width: context.shape.iconMedium,
+              height: context.shape.iconMedium,
+              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+              // A tick inside the selected swatch, so the selection does
+              // not depend on telling two border colours apart.
+              child: selected.toARGB32() == colour.toARGB32()
+                  ? Icon(
+                      Icons.check_rounded,
+                      size: context.shape.iconSmall,
+                      color: context.colors.onPrimary,
+                    )
+                  : null,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The shared 48dp swatch cell for the icon and colour grids.
+class _SwatchButton extends StatelessWidget {
+  const _SwatchButton({
+    required this.selected,
+    required this.tint,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool selected;
+  final Color tint;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final shape = context.shape;
+    final motion = context.motion;
+
+    return Pressable(
+      onTap: onTap,
+      borderRadius: shape.radiusSmall,
+      child: AnimatedContainer(
+        duration: motion.standard,
+        curve: motion.inPlace,
+        width: shape.minTapTarget,
+        height: shape.minTapTarget,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? colors.muted(tint) : colors.surfaceAlt,
+          borderRadius: shape.radiusSmall,
+          border: Border.all(
+            color: selected ? tint : colors.border,
+            width: shape.hairline * (selected ? 1.5 : 1),
           ),
         ),
+        child: child,
       ),
     );
   }
 }
 
-class _IconChoice extends StatelessWidget {
-  const _IconChoice({
-    required this.icon,
-    required this.color,
-    required this.selected,
-    required this.onTap,
+class _ReminderRow extends StatelessWidget {
+  const _ReminderRow({
+    required this.time,
+    required this.enabled,
+    required this.onPick,
+    required this.onClear,
   });
 
-  final IconData icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback? onTap;
+  final TimeOfDay? time;
+  final bool enabled;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: CircleAvatar(
-        radius: 24,
-        backgroundColor: selected ? color.withValues(alpha: 0.2) : null,
-        child: Icon(icon, color: selected ? color : null),
-      ),
-    );
-  }
-}
+    final colors = context.colors;
+    final space = context.space;
+    final shape = context.shape;
+    final isOn = time != null;
 
-class _ColorChoice extends StatelessWidget {
-  const _ColorChoice({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: selected
-              ? Border.all(color: Theme.of(context).colorScheme.onSurface, width: 2)
-              : null,
-        ),
+    return AppCard(
+      onTap: enabled ? onPick : null,
+      child: Row(
+        children: <Widget>[
+          Container(
+            padding: EdgeInsets.all(space.sm),
+            decoration: BoxDecoration(
+              color: colors.muted(isOn ? colors.amber : colors.textTertiary),
+              borderRadius: shape.radiusSmall,
+            ),
+            child: Icon(
+              isOn
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+              size: shape.iconSmall,
+              color: isOn ? colors.amber : colors.textTertiary,
+            ),
+          ),
+          SizedBox(width: space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Daily reminder', style: context.type.bodyStrong),
+                SizedBox(height: space.xs),
+                Text(
+                  isOn ? time!.format(context) : 'Off · tap to set a time',
+                  style: context.type.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isOn)
+            AppIconButton(
+              icon: Icons.close_rounded,
+              tooltip: 'Turn reminder off',
+              onPressed: enabled ? onClear : null,
+            ),
+        ],
       ),
     );
   }

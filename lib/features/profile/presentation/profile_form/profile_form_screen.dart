@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/design/tokens.dart';
+import '../../../../core/ui/ui.dart';
 import '../../../../core/validation/validators.dart';
-import '../../../../core/widgets/inline_error_banner.dart';
 import '../../../auth/auth.dart';
 import '../../application/user_profile_providers.dart';
 import '../../models/gender.dart';
@@ -20,8 +20,13 @@ import 'profile_form_view_model.dart';
 ///   - `/profile/edit` (`isEditing: true`) — changing it later
 ///
 /// Everything except the name and the two goals is optional. Asking someone
-/// for their weight before they have seen the app work is a good way to lose
-/// them, so onboarding offers "Skip for now" and accepts the defaults.
+/// for their weight before they have seen the app work is a good way to
+/// lose them, so onboarding offers "Skip for now" and accepts the defaults.
+///
+/// Layout intent: one column of [AppField]s with animated focus states,
+/// grouped under small all-caps labels, the gender choice as chips rather
+/// than a dropdown, and the primary action pinned at the bottom of the
+/// scroll.
 class ProfileFormScreen extends ConsumerStatefulWidget {
   const ProfileFormScreen({super.key, this.isEditing = false});
 
@@ -32,13 +37,13 @@ class ProfileFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _age = TextEditingController();
-  final _weight = TextEditingController();
-  final _height = TextEditingController();
-  final _stepGoal = TextEditingController();
-  final _waterGoal = TextEditingController();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _age = TextEditingController();
+  final TextEditingController _weight = TextEditingController();
+  final TextEditingController _height = TextEditingController();
+  final TextEditingController _stepGoal = TextEditingController();
+  final TextEditingController _waterGoal = TextEditingController();
 
   Gender? _gender;
 
@@ -69,7 +74,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     _waterGoal.text =
         '${profile?.waterGoalMl ?? AppConfig.fallbackWaterGoalMl}';
 
-    // An existing water goal is the user's own choice, so never overwrite it.
+    // An existing water goal is the user's own choice, so never overwrite
+    // it.
     _waterGoalEdited = profile?.waterGoalMl != null;
   }
 
@@ -126,7 +132,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final space = context.space;
     final state = ref.watch(profileFormViewModelProvider);
     final viewModel = ref.read(profileFormViewModelProvider.notifier);
     final busy = state.isSubmitting;
@@ -142,172 +148,162 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       });
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isEditing ? 'Edit profile' : 'A few details'),
-        actions: [
-          if (!widget.isEditing)
-            TextButton(
-              onPressed: busy ? null : () => _submit(skipStats: true),
-              child: const Text('Skip for now'),
+    return AppScreen(
+      title: widget.isEditing ? 'Edit profile' : 'A few details',
+      subtitle: widget.isEditing
+          ? null
+          : 'This helps us estimate your distance, calories and a water goal '
+              'that suits you.',
+      leading: widget.isEditing ? BackChevron(onTap: () => context.pop()) : null,
+      trailing: widget.isEditing
+          ? null
+          : TextAction(
+              label: 'Skip for now',
+              onTap: busy ? null : () => _submit(skipStats: true),
             ),
-        ],
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              if (!widget.isEditing) ...[
-                Text(
-                  'This helps us estimate your distance, calories and a water '
-                  'goal that suits you. You can change any of it later.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: space.pageGutter.add(space.scrollBottomInset),
+          children: <Widget>[
+            FieldError(message: state.error?.message),
+            SizedBox(height: space.sm),
+            AppField(
+              controller: _name,
+              label: 'Name',
+              icon: Icons.person_outline_rounded,
+              enabled: !busy,
+              validator: Validators.name,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => viewModel.clearError(),
+            ),
+            SizedBox(height: space.xl),
+            const SectionLabel('About you · optional'),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: _NumberField(
+                    controller: _age,
+                    label: 'Age',
+                    suffix: 'yrs',
+                    enabled: !busy,
+                    validator: Validators.optional(Validators.age),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(width: space.md),
+                Expanded(
+                  child: _NumberField(
+                    controller: _weight,
+                    label: 'Weight',
+                    suffix: 'kg',
+                    allowDecimal: true,
+                    enabled: !busy,
+                    validator: Validators.optional(Validators.weightKg),
+                  ),
+                ),
               ],
-              InlineErrorBanner(error: state.error),
-              TextFormField(
-                controller: _name,
-                enabled: !busy,
-                validator: Validators.name,
-                textCapitalization: TextCapitalization.words,
-                onChanged: (_) => viewModel.clearError(),
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
-                ),
-              ),
-              const SizedBox(height: 24),
-              const _SectionLabel('About you', trailing: 'optional'),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _NumberField(
-                      controller: _age,
-                      label: 'Age',
-                      suffix: 'yrs',
-                      enabled: !busy,
-                      validator: Validators.optional(Validators.age),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _NumberField(
-                      controller: _weight,
-                      label: 'Weight',
-                      suffix: 'kg',
-                      allowDecimal: true,
-                      enabled: !busy,
-                      validator: Validators.optional(Validators.weightKg),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _NumberField(
-                controller: _height,
-                label: 'Height',
-                suffix: 'cm',
-                allowDecimal: true,
-                enabled: !busy,
-                validator: Validators.optional(Validators.heightCm),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final gender in Gender.values)
-                    ChoiceChip(
-                      label: Text(gender.label),
-                      selected: _gender == gender,
-                      onSelected: busy
-                          ? null
-                          : (selected) => setState(
-                                () => _gender = selected ? gender : null,
-                              ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 28),
-              const _SectionLabel('Daily goals'),
-              const SizedBox(height: 12),
-              _NumberField(
-                controller: _stepGoal,
-                label: 'Step goal',
-                suffix: 'steps',
-                enabled: !busy,
-                icon: Icons.directions_walk_rounded,
-                iconColor: theme.metrics.steps,
-                validator: (value) =>
-                    Validators.goal(value, min: 500, max: 100000),
-              ),
-              const SizedBox(height: 12),
-              _NumberField(
-                controller: _waterGoal,
-                label: 'Water goal',
-                suffix: 'ml',
-                enabled: !busy,
-                icon: Icons.water_drop_outlined,
-                iconColor: theme.metrics.water,
-                onChanged: () => _waterGoalEdited = true,
-                validator: (value) =>
-                    Validators.goal(value, min: 500, max: 8000),
-              ),
-              const SizedBox(height: 32),
-              FilledButton(
-                onPressed: busy ? null : _submit,
-                child: busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        widget.isEditing ? 'Save changes' : 'Start tracking',
-                      ),
-              ),
-            ],
-          ),
+            ),
+            SizedBox(height: space.lg),
+            _NumberField(
+              controller: _height,
+              label: 'Height',
+              suffix: 'cm',
+              allowDecimal: true,
+              enabled: !busy,
+              validator: Validators.optional(Validators.heightCm),
+            ),
+            SizedBox(height: space.lg),
+            _GenderChips(
+              selected: _gender,
+              enabled: !busy,
+              onChanged: (gender) => setState(() => _gender = gender),
+            ),
+            SizedBox(height: space.xl),
+            const SectionLabel('Daily goals'),
+            _NumberField(
+              controller: _stepGoal,
+              label: 'Step goal',
+              suffix: 'steps',
+              enabled: !busy,
+              icon: Icons.directions_walk_rounded,
+              validator: (value) =>
+                  Validators.goal(value, min: 500, max: 100000),
+            ),
+            SizedBox(height: space.lg),
+            _NumberField(
+              controller: _waterGoal,
+              label: 'Water goal',
+              suffix: 'ml',
+              enabled: !busy,
+              icon: Icons.water_drop_outlined,
+              onChanged: () => _waterGoalEdited = true,
+              validator: (value) => Validators.goal(value, min: 500, max: 8000),
+            ),
+            SizedBox(height: space.xxl),
+            AppButton(
+              label: widget.isEditing ? 'Save changes' : 'Start tracking',
+              isLoading: busy,
+              onPressed: busy ? null : _submit,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text, {this.trailing});
+class _GenderChips extends StatelessWidget {
+  const _GenderChips({
+    required this.selected,
+    required this.enabled,
+    required this.onChanged,
+  });
 
-  final String text;
-  final String? trailing;
+  final Gender? selected;
+  final bool enabled;
+  final ValueChanged<Gender?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Text(text, style: theme.textTheme.titleMedium),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          Text(
-            trailing!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    final space = context.space;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: EdgeInsets.only(left: space.xs, bottom: space.sm),
+          child: Text(
+            'Gender',
+            style: context.type.label.copyWith(
+              color: context.colors.textSecondary,
             ),
           ),
-        ],
+        ),
+        Wrap(
+          spacing: space.sm,
+          runSpacing: space.sm,
+          children: <Widget>[
+            for (final gender in Gender.values)
+              AppChip(
+                label: gender.label,
+                selected: selected == gender,
+                showSelectedCheck: true,
+                // Tapping the selected chip clears it: gender is optional
+                // and there has to be a way back to "not set".
+                onTap: !enabled
+                    ? null
+                    : () => onChanged(selected == gender ? null : gender),
+              ),
+          ],
+        ),
       ],
     );
   }
 }
 
+/// An [AppField] with the numeric keyboard, a unit suffix and the
+/// paste-proof input filter.
 class _NumberField extends StatelessWidget {
   const _NumberField({
     required this.controller,
@@ -317,7 +313,6 @@ class _NumberField extends StatelessWidget {
     this.validator,
     this.allowDecimal = false,
     this.icon,
-    this.iconColor,
     this.onChanged,
   });
 
@@ -328,30 +323,27 @@ class _NumberField extends StatelessWidget {
   final String? Function(String?)? validator;
   final bool allowDecimal;
   final IconData? icon;
-  final Color? iconColor;
   final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    return AppField(
       controller: controller,
+      label: label,
+      icon: icon,
       enabled: enabled,
       validator: validator,
+      suffixText: suffix,
       keyboardType: allowDecimal
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.number,
-      inputFormatters: [
+      inputFormatters: <TextInputFormatter>[
         if (allowDecimal)
           FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
         else
           FilteringTextInputFormatter.digitsOnly,
       ],
       onChanged: onChanged == null ? null : (_) => onChanged!(),
-      decoration: InputDecoration(
-        labelText: label,
-        suffixText: suffix,
-        prefixIcon: icon == null ? null : Icon(icon, color: iconColor),
-      ),
     );
   }
 }

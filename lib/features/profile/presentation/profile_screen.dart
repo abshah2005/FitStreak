@@ -2,19 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/design/tokens.dart';
 import '../../../core/prefs/local_prefs.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/inline_error_banner.dart';
-import '../../../core/widgets/loading_view.dart';
-import '../application/reminder_settings_controller.dart';
+import '../../../core/ui/ui.dart';
 import '../application/user_profile_providers.dart';
-import '../models/reminder_settings.dart';
 import '../models/user_profile.dart';
 import '../profile_routes.dart';
 import 'profile_view_model.dart';
 import 'widgets/profile_header.dart';
+import 'widgets/reminder_settings_card.dart';
 
+/// Layout intent: the avatar, name and email at the top, then grouped cards
+/// — goals, body stats, appearance, reminders — each introduced by a small
+/// all-caps label. Sign out is last, in the error colour, outlined rather
+/// than filled so it does not read as the screen's main action.
+///
+/// The theme switch here is what cross-fades the whole app: picking a mode
+/// lerps every `ThemeData` value, including all six custom
+/// `ThemeExtension`s, over `motion.large`.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -22,28 +27,31 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(userProfileProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        actions: [
-          IconButton(
-            onPressed: () => context.push(ProfileRoutes.edit),
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit profile',
-          ),
-        ],
+    return AppScreen(
+      title: 'Profile',
+      trailing: TextAction(
+        label: 'Edit',
+        icon: Icons.edit_outlined,
+        onTap: () => context.push(ProfileRoutes.edit),
       ),
-      body: profileAsync.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(userProfileProvider),
-        ),
-        data: (profile) => profile == null
-            // Signed out, or the document vanished. The router is already
-            // moving the user; this is just what the frame in between shows.
-            ? const LoadingView()
-            : _ProfileBody(profile: profile),
+      body: AsyncStateSwitcher(
+        stateKey: switch (profileAsync) {
+          AsyncError() => 'error',
+          AsyncValue(value: final profile) =>
+            profile == null ? 'loading' : 'data',
+        },
+        child: switch (profileAsync) {
+          AsyncError(:final error) => ErrorState(
+              error: error,
+              onRetry: () => ref.invalidate(userProfileProvider),
+            ),
+          AsyncValue(value: final profile) => profile == null
+              // Signed out, or the document vanished. The router is already
+              // moving the user; this is just what the frame in between
+              // shows.
+              ? const _ProfileSkeleton()
+              : _ProfileBody(profile: profile),
+        },
       ),
     );
   }
@@ -56,372 +64,316 @@ class _ProfileBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final action = ref.watch(profileViewModelProvider);
-    final themeMode = ref.watch(themeModeProvider);
+    final space = context.space;
+    final error = ref.watch(
+      profileViewModelProvider.select((state) => state.error),
+    );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
+      padding: space.pageGutter.add(space.scrollBottomInset),
+      children: <Widget>[
         ProfileHeader(profile: profile),
-        const SizedBox(height: 28),
-        InlineErrorBanner(error: action.error),
+        SizedBox(height: space.xl),
+        FieldError(message: error?.message),
+        const SectionLabel('Daily goals'),
+        _GoalsCard(profile: profile),
+        SizedBox(height: space.xl),
+        const SectionLabel('About you'),
+        _BodyStatsCard(profile: profile),
+        SizedBox(height: space.xl),
+        const SectionLabel('Appearance'),
+        const _AppearanceCard(),
+        SizedBox(height: space.xl),
+        const SectionLabel('Reminders'),
+        ReminderSettingsCard(profile: profile),
+        SizedBox(height: space.xxl),
+        const _SignOutButton(),
+      ],
+    );
+  }
+}
 
-        const _SectionLabel('Daily goals'),
-        Card(
-          child: Column(
-            children: [
-              _StatTile(
-                icon: Icons.directions_walk_rounded,
-                color: theme.metrics.steps,
-                label: 'Step goal',
-                value: '${profile.stepGoal} steps',
-              ),
-              const Divider(),
-              _StatTile(
-                icon: Icons.water_drop_outlined,
-                color: theme.metrics.water,
-                label: 'Water goal',
-                value: '${profile.waterGoalMl} ml',
-              ),
-            ],
+class _GoalsCard extends StatelessWidget {
+  const _GoalsCard({required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final space = context.space;
+
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: StatTile(
+            icon: Icons.directions_walk_rounded,
+            label: 'Step goal',
+            value: profile.stepGoal,
+            unit: 'steps',
+            accent: colors.primary,
           ),
         ),
-
-        const SizedBox(height: 24),
-        const _SectionLabel('About you'),
-        Card(
-          child: Column(
-            children: [
-              _StatTile(
-                icon: Icons.cake_outlined,
-                label: 'Age',
-                value: profile.age == null ? 'Not set' : '${profile.age} years',
-              ),
-              const Divider(),
-              _StatTile(
-                icon: Icons.monitor_weight_outlined,
-                label: 'Weight',
-                value: profile.weightKg == null
-                    ? 'Not set'
-                    : '${_trim(profile.weightKg!)} kg',
-              ),
-              const Divider(),
-              _StatTile(
-                icon: Icons.height_rounded,
-                label: 'Height',
-                value: profile.heightCm == null
-                    ? 'Not set'
-                    : '${_trim(profile.heightCm!)} cm',
-              ),
-              const Divider(),
-              _StatTile(
-                icon: Icons.wc_outlined,
-                label: 'Gender',
-                value: profile.gender?.label ?? 'Not set',
-              ),
-              if (profile.bmi != null) ...[
-                const Divider(),
-                _StatTile(
-                  icon: Icons.favorite_outline_rounded,
-                  label: 'BMI',
-                  value: '${profile.bmi!.toStringAsFixed(1)} '
-                      '· ${profile.bmiCategory}',
-                ),
-              ],
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 24),
-        const _SectionLabel('Appearance'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Theme', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 12),
-                // Labels without icons: three segments carrying both an icon
-                // and a label are wider than a narrow phone at a large font
-                // scale, and the last one ends up clipped off the edge.
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text('System'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text('Light'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text('Dark'),
-                    ),
-                  ],
-                  selected: {themeMode},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (selection) =>
-                      ref.read(themeModeProvider.notifier).set(selection.first),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Remembered on this device.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 24),
-        const _SectionLabel('Reminders'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _ReminderSettingsForm(profile: profile),
-          ),
-        ),
-
-        const SizedBox(height: 32),
-        OutlinedButton.icon(
-          onPressed: action.isSigningOut
-              ? null
-              : () => _confirmSignOut(context, ref),
-          icon: action.isSigningOut
-              ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2.2),
-                )
-              : const Icon(Icons.logout_rounded),
-          label: const Text('Sign out'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            foregroundColor: theme.colorScheme.error,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+        SizedBox(width: space.md),
+        Expanded(
+          child: StatTile(
+            icon: Icons.water_drop_outlined,
+            label: 'Water goal',
+            value: profile.waterGoalMl,
+            unit: 'ml',
+            accent: colors.accent,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BodyStatsCard extends StatelessWidget {
+  const _BodyStatsCard({required this.profile});
+
+  final UserProfile profile;
+
+  /// Drops a trailing `.0` so 70.0 reads as "70".
+  static String _trim(double value) => value == value.roundToDouble()
+      ? value.toInt().toString()
+      : value.toStringAsFixed(1);
+
+  @override
+  Widget build(BuildContext context) {
+    final bmi = profile.bmi;
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          _DetailRow(
+            icon: Icons.cake_outlined,
+            label: 'Age',
+            value: profile.age == null ? 'Not set' : '${profile.age} years',
+          ),
+          const _RowDivider(),
+          _DetailRow(
+            icon: Icons.monitor_weight_outlined,
+            label: 'Weight',
+            value: profile.weightKg == null
+                ? 'Not set'
+                : '${_trim(profile.weightKg!)} kg',
+          ),
+          const _RowDivider(),
+          _DetailRow(
+            icon: Icons.height_rounded,
+            label: 'Height',
+            value: profile.heightCm == null
+                ? 'Not set'
+                : '${_trim(profile.heightCm!)} cm',
+          ),
+          const _RowDivider(),
+          _DetailRow(
+            icon: Icons.wc_outlined,
+            label: 'Gender',
+            value: profile.gender?.label ?? 'Not set',
+          ),
+          if (bmi != null) ...<Widget>[
+            const _RowDivider(),
+            _DetailRow(
+              icon: Icons.favorite_outline_rounded,
+              label: 'BMI',
+              value: '${bmi.toStringAsFixed(1)} · ${profile.bmiCategory}',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final space = context.space;
+    final shape = context.shape;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: space.lg, vertical: space.lg),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: shape.iconMedium, color: colors.textSecondary),
+          SizedBox(width: space.md),
+          Expanded(child: Text(label, style: context.type.body)),
+          Text(value, style: context.type.bodyStrong),
+        ],
+      ),
+    );
+  }
+}
+
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.space.lg),
+        child: Divider(height: context.shape.hairline),
+      );
+}
+
+class _AppearanceCard extends ConsumerWidget {
+  const _AppearanceCard();
+
+  static const Map<ThemeMode, String> _labels = <ThemeMode, String>{
+    ThemeMode.system: 'System',
+    ThemeMode.light: 'Light',
+    ThemeMode.dark: 'Dark',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final space = context.space;
+    final mode = ref.watch(themeModeProvider);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('Theme', style: context.type.title),
+          SizedBox(height: space.md),
+          // Labels without icons: three segments carrying both an icon and
+          // a label are wider than a narrow phone at a large font scale,
+          // and the last one ends up clipped off the edge.
+          SegmentedChips<ThemeMode>(
+            values: _labels.keys.toList(growable: false),
+            selected: mode,
+            labelOf: (value) => _labels[value]!,
+            onChanged: (value) =>
+                ref.read(themeModeProvider.notifier).set(value),
+          ),
+          SizedBox(height: space.md),
+          Text(
+            'Remembered on this device. Switching cross-fades the whole app.',
+            style: context.type.caption.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SignOutButton extends ConsumerWidget {
+  const _SignOutButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSigningOut = ref.watch(
+      profileViewModelProvider.select((state) => state.isSigningOut),
+    );
+
+    return AppButton(
+      label: 'Sign out',
+      icon: Icons.logout_rounded,
+      variant: AppButtonVariant.outlined,
+      isLoading: isSigningOut,
+      onPressed: () => _confirmSignOut(context, ref),
     );
   }
 
   /// Confirmed rather than immediate: an accidental sign-out means finding
   /// your password again, and the button sits right under a scrolling list.
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'Your habits and progress stay in the cloud. You can sign back in '
-          'any time.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
+      builder: (sheetContext) => const _SignOutSheet(),
     );
-
     if (confirmed ?? false) {
       await ref.read(profileViewModelProvider.notifier).signOut();
     }
   }
-
-  /// Drops a trailing `.0` so 70.0 reads as "70".
-  static String _trim(double value) => value == value.roundToDouble()
-      ? value.toInt().toString()
-      : value.toStringAsFixed(1);
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
+class _SignOutSheet extends StatelessWidget {
+  const _SignOutSheet();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        text.toUpperCase(),
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      leading: Icon(icon, color: color ?? theme.colorScheme.onSurfaceVariant),
-      title: Text(label),
-      trailing: Text(
-        value,
-        style: theme.textTheme.bodyLarge?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-/// Water interval reminder controls. Every change writes straight through
-/// `ReminderSettingsController`, the same "no local draft, the stream is
-/// the only state" approach as the theme switcher above — there is no save
-/// button because there is nothing to lose by navigating away mid-edit.
-///
-/// Per-habit reminder times are not here: they live on each habit, edited
-/// from the Habits tab.
-class _ReminderSettingsForm extends ConsumerWidget {
-  const _ReminderSettingsForm({required this.profile});
-
-  final UserProfile profile;
-
-  static const _intervalOptions = [30, 60, 90, 120, 180, 240];
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final settings = profile.reminderSettings;
-
-    void apply(ReminderSettings next) =>
-        ref.read(reminderSettingsControllerProvider).update(profile, next);
+    final space = context.space;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Water reminders'),
-          subtitle: const Text('A notification every interval, during your chosen hours.'),
-          value: settings.waterRemindersEnabled,
-          onChanged: (enabled) =>
-              apply(settings.copyWith(waterRemindersEnabled: enabled)),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text('Sign out?', style: context.type.title),
+        SizedBox(height: space.md),
+        Text(
+          'Your habits and progress stay in the cloud. You can sign back in '
+          'any time.',
+          style: context.type.body.copyWith(
+            color: context.colors.textSecondary,
+          ),
         ),
-        if (settings.waterRemindersEnabled) ...[
-          const SizedBox(height: 8),
+        SizedBox(height: space.xl),
+        AppButton(
+          label: 'Sign out',
+          variant: AppButtonVariant.danger,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        SizedBox(height: space.md),
+        AppButton(
+          label: 'Cancel',
+          variant: AppButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final space = context.space;
+
+    return ShimmerScope(
+      child: ListView(
+        padding: space.pageGutter.add(space.scrollBottomInset),
+        physics: const NeverScrollableScrollPhysics(),
+        children: <Widget>[
           Row(
-            children: [
-              Expanded(
-                child: _LabelledDropdown<int>(
-                  label: 'Every',
-                  value: settings.waterIntervalMinutes,
-                  items: _intervalOptions,
-                  itemLabel: (minutes) =>
-                      minutes < 60 ? '$minutes min' : '${minutes / 60} h',
-                  onChanged: (minutes) =>
-                      apply(settings.copyWith(waterIntervalMinutes: minutes)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _LabelledDropdown<int>(
-                  label: 'From',
-                  value: settings.waterStartHour,
-                  items: List.generate(24, (hour) => hour),
-                  itemLabel: _formatHour,
-                  onChanged: (hour) {
-                    final endHour =
-                        hour >= settings.waterEndHour ? hour + 1 : settings.waterEndHour;
-                    apply(settings.copyWith(
-                      waterStartHour: hour,
-                      waterEndHour: endHour.clamp(0, 23),
-                    ));
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _LabelledDropdown<int>(
-                  label: 'Until',
-                  value: settings.waterEndHour,
-                  items: [
-                    for (var hour = settings.waterStartHour + 1; hour <= 23; hour++) hour,
+            children: <Widget>[
+              SkeletonBox.circle(diameter: space.xxxl + space.lg),
+              SizedBox(width: space.lg),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    SkeletonBox.line(width: 140),
+                    SizedBox(height: 8),
+                    SkeletonBox.line(width: 180),
                   ],
-                  itemLabel: _formatHour,
-                  onChanged: (hour) => apply(settings.copyWith(waterEndHour: hour)),
                 ),
               ),
             ],
           ),
+          SizedBox(height: space.xl),
+          SkeletonBox(height: space.xxxl * 2),
+          SizedBox(height: space.xl),
+          SkeletonBox(height: space.xxxl * 4),
         ],
-        const SizedBox(height: 8),
-        Text(
-          'Per-habit reminders are set on each habit, in the Habits tab.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _formatHour(int hour) {
-    final period = hour < 12 ? 'AM' : 'PM';
-    final display = hour % 12 == 0 ? 12 : hour % 12;
-    return '$display:00 $period';
-  }
-}
-
-class _LabelledDropdown<T> extends StatelessWidget {
-  const _LabelledDropdown({
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.itemLabel,
-    required this.onChanged,
-  });
-
-  final String label;
-  final T value;
-  final List<T> items;
-  final String Function(T) itemLabel;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<T>(
-      initialValue: items.contains(value) ? value : items.first,
-      decoration: InputDecoration(labelText: label, isDense: true),
-      items: [
-        for (final item in items)
-          DropdownMenuItem(value: item, child: Text(itemLabel(item))),
-      ],
-      onChanged: (selected) {
-        if (selected != null) onChanged(selected);
-      },
+      ),
     );
   }
 }

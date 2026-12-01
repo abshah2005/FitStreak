@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design/tokens.dart';
+import '../../core/ui/ui.dart';
 import '../../features/auth/auth.dart';
 import '../../features/dashboard/dashboard.dart';
 import '../../features/habits/habits.dart';
 import '../../features/profile/profile.dart';
 import '../shell/home_shell.dart';
+import 'app_pages.dart';
 
 /// The router is the only place that decides *where* the user can be.
 ///
@@ -35,25 +38,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AuthRoutes.splash,
-        builder: (context, state) => const SplashScreen(),
+        pageBuilder: (context, state) =>
+            AppPages.fadeThroughPage(state: state, child: const SplashScreen()),
       ),
       GoRoute(
         path: AuthRoutes.login,
-        builder: (context, state) => const LoginScreen(),
+        pageBuilder: (context, state) =>
+            AppPages.fadeThroughPage(state: state, child: const LoginScreen()),
       ),
       GoRoute(
         path: AuthRoutes.register,
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (context, state) => AppPages.sharedAxisPage(
+          state: state,
+          child: const RegisterScreen(),
+        ),
       ),
       GoRoute(
         path: AuthRoutes.forgotPassword,
-        builder: (context, state) => const ForgotPasswordScreen(),
+        pageBuilder: (context, state) => AppPages.sharedAxisPage(
+          state: state,
+          child: const ForgotPasswordScreen(),
+        ),
       ),
       // Outside the tab shell: until this is done there is nothing to
       // navigate to.
       GoRoute(
         path: ProfileRoutes.onboarding,
-        builder: (context, state) => const ProfileFormScreen(),
+        pageBuilder: (context, state) => AppPages.fadeThroughPage(
+          state: state,
+          child: const ProfileFormScreen(),
+        ),
       ),
       // Bottom-nav shell. Each branch keeps its own navigation stack, so
       // switching tabs does not lose a scroll position or an open screen.
@@ -65,7 +79,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: DashboardRoutes.today,
-                builder: (context, state) => const TodayScreen(),
+                pageBuilder: (context, state) => AppPages.fadeThroughPage(
+                  state: state,
+                  child: const TodayScreen(),
+                ),
               ),
             ],
           ),
@@ -73,12 +90,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: HabitsRoutes.list,
-                builder: (context, state) => const HabitsScreen(),
+                pageBuilder: (context, state) => AppPages.fadeThroughPage(
+                  state: state,
+                  child: const HabitsScreen(),
+                ),
                 routes: [
+                  // Detail and form are children of the list, so they push
+                  // inside the tab and keep the nav bar. Both travel on the
+                  // shared axis: they are the list row, opened.
+                  GoRoute(
+                    path: HabitsRoutes.detailSegment,
+                    pageBuilder: (context, state) => AppPages.sharedAxisPage(
+                      state: state,
+                      child: HabitDetailScreen(habit: state.extra as Habit),
+                    ),
+                  ),
                   GoRoute(
                     path: HabitsRoutes.editSegment,
-                    builder: (context, state) =>
-                        HabitFormScreen(habit: state.extra as Habit?),
+                    pageBuilder: (context, state) => AppPages.sharedAxisPage(
+                      state: state,
+                      child: HabitFormScreen(habit: state.extra as Habit?),
+                    ),
                   ),
                 ],
               ),
@@ -88,7 +120,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: DashboardRoutes.progress,
-                builder: (context, state) => const ProgressScreen(),
+                pageBuilder: (context, state) => AppPages.fadeThroughPage(
+                  state: state,
+                  child: const ProgressScreen(),
+                ),
               ),
             ],
           ),
@@ -96,12 +131,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: ProfileRoutes.profile,
-                builder: (context, state) => const ProfileScreen(),
+                pageBuilder: (context, state) => AppPages.fadeThroughPage(
+                  state: state,
+                  child: const ProfileScreen(),
+                ),
                 routes: [
                   GoRoute(
                     path: ProfileRoutes.editSegment,
-                    builder: (context, state) =>
-                        const ProfileFormScreen(isEditing: true),
+                    pageBuilder: (context, state) => AppPages.sharedAxisPage(
+                      state: state,
+                      child: const ProfileFormScreen(isEditing: true),
+                    ),
                   ),
                 ],
               ),
@@ -179,18 +219,14 @@ class _NotFoundScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Page not found'),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => context.go(DashboardRoutes.today),
-              child: const Text('Go to today'),
-            ),
-          ],
+      backgroundColor: context.colors.background,
+      body: SafeArea(
+        child: MessageState(
+          icon: Icons.explore_off_rounded,
+          title: 'Nothing here',
+          message: 'That link does not point at a screen in FitStreak.',
+          actionLabel: 'Go to today',
+          onAction: () => context.go(DashboardRoutes.today),
         ),
       ),
     );
