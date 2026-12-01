@@ -83,7 +83,7 @@ class _StepsManualEntryViewState extends ConsumerState<StepsManualEntryView> {
               Icon(
                 Icons.edit_outlined,
                 size: context.shape.iconMedium,
-                color: context.colors.amber,
+                color: context.colors.amberText,
               ),
               SizedBox(width: space.md),
               Expanded(

@@ -106,7 +106,7 @@ class _SentConfirmation extends StatelessWidget {
             child: Icon(
               Icons.mark_email_read_outlined,
               size: shape.iconLarge,
-              color: colors.success,
+              color: colors.successText,
             ),
           ),
         ),

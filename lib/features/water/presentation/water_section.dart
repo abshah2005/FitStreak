@@ -67,7 +67,7 @@ class _WaterSummary extends ConsumerWidget {
           child: Icon(
             Icons.water_drop_rounded,
             size: shape.iconSmall,
-            color: met ? colors.success : colors.primary,
+            color: met ? colors.successText : colors.primaryText,
           ),
         ),
         SizedBox(width: space.lg),
@@ -106,7 +106,7 @@ class _WaterSummary extends ConsumerWidget {
           Icon(
             Icons.check_circle_rounded,
             size: shape.iconMedium,
-            color: colors.success,
+            color: colors.successText,
           ),
       ],
     );

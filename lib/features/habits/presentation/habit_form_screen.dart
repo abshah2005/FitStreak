@@ -265,7 +265,7 @@ class _Preview extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: context.type.bodyStrong.copyWith(
                     color: title.trim().isEmpty
-                        ? colors.textTertiary
+                        ? colors.textSecondary
                         : colors.textPrimary,
                   ),
                 ),
@@ -358,7 +358,7 @@ class _ColourGrid extends StatelessWidget {
                   ? Icon(
                       Icons.check_rounded,
                       size: context.shape.iconSmall,
-                      color: context.colors.onPrimary,
+                      color: context.colors.onAccent,
                     )
                   : null,
             ),
@@ -438,7 +438,7 @@ class _ReminderRow extends StatelessWidget {
           Container(
             padding: EdgeInsets.all(space.sm),
             decoration: BoxDecoration(
-              color: colors.muted(isOn ? colors.amber : colors.textTertiary),
+              color: colors.muted(isOn ? colors.amber : colors.textSecondary),
               borderRadius: shape.radiusSmall,
             ),
             child: Icon(
@@ -446,7 +446,7 @@ class _ReminderRow extends StatelessWidget {
                   ? Icons.notifications_active_outlined
                   : Icons.notifications_off_outlined,
               size: shape.iconSmall,
-              color: isOn ? colors.amber : colors.textTertiary,
+              color: isOn ? colors.amberText : colors.textSecondary,
             ),
           ),
           SizedBox(width: space.md),

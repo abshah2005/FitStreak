@@ -39,7 +39,9 @@ class AppChip extends StatelessWidget {
     final space = context.space;
     final shape = context.shape;
     final motion = context.motion;
+    // `tint` draws the border; `ink` sets the label, which needs 4.5:1.
     final tint = accent ?? colors.primary;
+    final ink = accent ?? colors.primaryText;
 
     final content = AnimatedContainer(
       duration: motion.standard,
@@ -60,7 +62,7 @@ class AppChip extends StatelessWidget {
             Icon(
               icon,
               size: shape.iconSmall,
-              color: selected ? tint : colors.textSecondary,
+              color: selected ? ink : colors.textSecondary,
             ),
             SizedBox(width: space.sm),
           ],
@@ -68,14 +70,14 @@ class AppChip extends StatelessWidget {
             duration: motion.standard,
             curve: motion.inPlace,
             style: context.type.label.copyWith(
-              color: selected ? tint : colors.textSecondary,
+              color: selected ? ink : colors.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
             child: Text(label),
           ),
           if (selected && showSelectedCheck) ...<Widget>[
             SizedBox(width: space.sm),
-            Icon(Icons.check_rounded, size: shape.iconSmall, color: tint),
+            Icon(Icons.check_rounded, size: shape.iconSmall, color: ink),
           ],
         ],
       ),

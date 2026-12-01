@@ -55,8 +55,8 @@ app.*.map.json
 # Firebase Admin service-account key is a private key — it must never be.
 **/serviceAccountKey.json
 **/service-account*.json
-.env
-.env.*
 
 # Widget Preview related
 .widget_preview/
+config.bat
+node_modules

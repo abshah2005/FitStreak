@@ -8,10 +8,18 @@ import 'palette.dart';
 /// and `ThemeData` carries whichever matches the current brightness, so a
 /// widget never asks which theme it is in.
 ///
-/// Contrast note: [textPrimary] and [textSecondary] both clear 4.5:1 against
-/// [surface] and [background] in both themes. [textTertiary] does **not** —
-/// it is for disabled controls, axis ticks and decorative glyphs, never for
-/// body copy.
+/// Contrast note, measured rather than eyeballed:
+///
+/// - [textPrimary] clears 14.4:1 or better on every surface in both themes.
+/// - [textSecondary] clears 4.9:1 or better on every surface in both
+///   themes, so it is safe for body copy, captions, hints, axis labels and
+///   icon glyphs alike.
+/// - [textTertiary] peaks at 3.1:1 and is therefore reserved for the
+///   **disabled** state, where WCAG does not apply. Nothing readable uses
+///   it; `grep textTertiary lib/features` should return nothing.
+/// - The bright [accent], [amber], [success] and [error] values are *fill*
+///   colours. Anything that carries text or draws a small shape uses the
+///   matching [accentText] / [amberText] / [successText] / [errorText].
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -24,6 +32,12 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.amber,
     required this.success,
     required this.error,
+    required this.primaryText,
+    required this.accentText,
+    required this.amberText,
+    required this.successText,
+    required this.errorText,
+    required this.onAccent,
     required this.background,
     required this.surface,
     required this.surfaceElevated,
@@ -47,6 +61,12 @@ class AppColors extends ThemeExtension<AppColors> {
     amber: Palette.amber,
     success: Palette.success,
     error: Palette.error,
+    primaryText: Palette.darkPrimaryText,
+    accentText: Palette.accent,
+    amberText: Palette.amber,
+    successText: Palette.success,
+    errorText: Palette.error,
+    onAccent: Palette.onAccentInk,
     background: Palette.darkBackground,
     surface: Palette.darkSurface,
     surfaceElevated: Palette.darkSurfaceElevated,
@@ -70,6 +90,12 @@ class AppColors extends ThemeExtension<AppColors> {
     amber: Palette.amber,
     success: Palette.success,
     error: Palette.error,
+    primaryText: Palette.lightPrimaryText,
+    accentText: Palette.lightAccentText,
+    amberText: Palette.lightAmberText,
+    successText: Palette.lightSuccessText,
+    errorText: Palette.lightErrorText,
+    onAccent: Palette.onAccentInk,
     background: Palette.lightBackground,
     surface: Palette.lightSurface,
     surfaceElevated: Palette.lightSurfaceElevated,
@@ -93,6 +119,32 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color amber;
   final Color success;
   final Color error;
+
+  // ------------------------------------------------------------------
+  // Text-safe variants. Use these whenever an accent carries *text*; use
+  // the fill values above for strokes, bars, chips and icon haloes, where
+  // WCAG's 3:1 graphics threshold applies and all of them clear it.
+  // ------------------------------------------------------------------
+
+  /// 5.3:1 on light `surface`, 4.6:1 on light `surfaceAlt`;
+  /// 5.2:1 / 4.7:1 in dark.
+  final Color primaryText;
+
+  /// 5.3:1 / 4.6:1 light; 6.4:1 / 5.8:1 dark.
+  final Color accentText;
+
+  /// 5.4:1 / 4.7:1 light; 10.2:1 / 9.2:1 dark.
+  final Color amberText;
+
+  /// 5.4:1 / 4.7:1 light; 9.2:1 / 8.3:1 dark.
+  final Color successText;
+
+  /// 5.3:1 / 4.7:1 light; 5.4:1 / 4.9:1 dark.
+  final Color errorText;
+
+  /// Ink for text or an icon placed on an [accent], [amber], [success] or
+  /// [error] fill. [onPrimary] is the white one, for the indigo fill only.
+  final Color onAccent;
 
   final Color background;
   final Color surface;
@@ -133,6 +185,12 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? amber,
     Color? success,
     Color? error,
+    Color? primaryText,
+    Color? accentText,
+    Color? amberText,
+    Color? successText,
+    Color? errorText,
+    Color? onAccent,
     Color? background,
     Color? surface,
     Color? surfaceElevated,
@@ -155,6 +213,12 @@ class AppColors extends ThemeExtension<AppColors> {
         amber: amber ?? this.amber,
         success: success ?? this.success,
         error: error ?? this.error,
+        primaryText: primaryText ?? this.primaryText,
+        accentText: accentText ?? this.accentText,
+        amberText: amberText ?? this.amberText,
+        successText: successText ?? this.successText,
+        errorText: errorText ?? this.errorText,
+        onAccent: onAccent ?? this.onAccent,
         background: background ?? this.background,
         surface: surface ?? this.surface,
         surfaceElevated: surfaceElevated ?? this.surfaceElevated,
@@ -184,6 +248,12 @@ class AppColors extends ThemeExtension<AppColors> {
       amber: Color.lerp(amber, other.amber, t)!,
       success: Color.lerp(success, other.success, t)!,
       error: Color.lerp(error, other.error, t)!,
+      primaryText: Color.lerp(primaryText, other.primaryText, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
+      amberText: Color.lerp(amberText, other.amberText, t)!,
+      successText: Color.lerp(successText, other.successText, t)!,
+      errorText: Color.lerp(errorText, other.errorText, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,

@@ -65,7 +65,7 @@ class _OfflineStrip extends StatelessWidget {
                       Icon(
                         Icons.cloud_off_rounded,
                         size: shape.iconSmall,
-                        color: colors.amber,
+                        color: colors.amberText,
                       ),
                       SizedBox(width: space.sm),
                       Text(

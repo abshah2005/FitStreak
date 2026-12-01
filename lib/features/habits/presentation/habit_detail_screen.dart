@@ -164,7 +164,7 @@ class _TodayCard extends ConsumerWidget {
             size: shape.heroRingSize / 2,
             strokeWidth: space.sm + 2,
             gradientColors: isDone
-                ? <Color>[colors.success, colors.success]
+                ? <Color>[colors.successText, colors.successText]
                 : <Color>[habit.color, habit.color],
             semanticLabel: 'Today',
             child: AnimatedNumber(
@@ -181,7 +181,7 @@ class _TodayCard extends ConsumerWidget {
                 Text(
                   isDone ? 'Done for today' : 'Keep going',
                   style: context.type.title.copyWith(
-                    color: isDone ? colors.success : colors.textPrimary,
+                    color: isDone ? colors.successText : colors.textPrimary,
                   ),
                 ),
                 SizedBox(height: space.xs),
@@ -208,8 +208,8 @@ class _TodayCard extends ConsumerWidget {
                     AppIconButton(
                       icon: Icons.add_rounded,
                       tooltip: 'One more',
-                      color: colors.onPrimary,
-                      background: isDone ? colors.success : habit.color,
+                      color: colors.onAccent,
+                      background: isDone ? colors.successText : habit.color,
                       onPressed: () => controller.increment(habit, progress),
                     ),
                   ],
@@ -339,7 +339,7 @@ class _DayMark extends StatelessWidget {
               ? Icon(
                   Icons.check_rounded,
                   size: shape.iconSmall * 0.8,
-                  color: colors.onPrimary,
+                  color: colors.onAccent,
                 )
               : null,
         ),
@@ -347,7 +347,7 @@ class _DayMark extends StatelessWidget {
         Text(
           label,
           style: context.type.caption.copyWith(
-            color: isToday ? colors.textPrimary : colors.textTertiary,
+            color: isToday ? colors.textPrimary : colors.textSecondary,
           ),
         ),
       ],
@@ -373,7 +373,7 @@ class _ReminderCard extends StatelessWidget {
           Container(
             padding: EdgeInsets.all(space.sm),
             decoration: BoxDecoration(
-              color: colors.muted(has ? colors.amber : colors.textTertiary),
+              color: colors.muted(has ? colors.amber : colors.textSecondary),
               borderRadius: shape.radiusSmall,
             ),
             child: Icon(
@@ -381,7 +381,7 @@ class _ReminderCard extends StatelessWidget {
                   ? Icons.notifications_active_outlined
                   : Icons.notifications_off_outlined,
               size: shape.iconSmall,
-              color: has ? colors.amber : colors.textTertiary,
+              color: has ? colors.amberText : colors.textSecondary,
             ),
           ),
           SizedBox(width: space.md),

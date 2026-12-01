@@ -70,6 +70,9 @@ class _StreakPillState extends State<_StreakPill>
     final shape = context.shape;
     final hasStreak = widget.streak > 0;
     final tint = hasStreak ? colors.accent : colors.textSecondary;
+    // `tint` draws the border and the halo; `ink` sets the text, and
+    // only `ink` is guaranteed to clear 4.5:1 on a light surface.
+    final ink = hasStreak ? colors.accentText : colors.textSecondary;
 
     return ScaleTransition(
       scale: _controller.drive(
@@ -92,18 +95,18 @@ class _StreakPillState extends State<_StreakPill>
                   ? Icons.local_fire_department_rounded
                   : Icons.local_fire_department_outlined,
               size: shape.iconSmall,
-              color: tint,
+              color: ink,
             ),
             SizedBox(width: space.xs),
             AnimatedNumber(
               value: widget.streak,
               groupThousands: false,
-              style: context.type.numericSmall.copyWith(color: tint),
+              style: context.type.numericSmall.copyWith(color: ink),
             ),
             SizedBox(width: space.xs),
             Text(
               widget.streak == 1 ? 'day' : 'days',
-              style: context.type.caption.copyWith(color: tint),
+              style: context.type.caption.copyWith(color: ink),
             ),
           ],
         ),
