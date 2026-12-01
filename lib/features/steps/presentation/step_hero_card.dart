@@ -55,7 +55,7 @@ class _StepRing extends ConsumerWidget {
       // met, so "done" is a different colour *and* a different label
       // underneath — never colour alone.
       gradientColors: progress.goalMet
-          ? <Color>[colors.success, colors.success]
+          ? <Color>[colors.successText, colors.successText]
           : colors.ringGradient,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -103,12 +103,12 @@ class _RingCaption extends StatelessWidget {
                 Icon(
                   Icons.check_circle_rounded,
                   size: shape.iconSmall,
-                  color: colors.success,
+                  color: colors.successText,
                 ),
                 SizedBox(width: space.xs),
                 Text(
                   'Goal reached',
-                  style: context.type.label.copyWith(color: colors.success),
+                  style: context.type.label.copyWith(color: colors.successText),
                 ),
               ],
             )
@@ -166,7 +166,7 @@ class _CaloriesStat extends ConsumerWidget {
         icon: Icons.local_fire_department_outlined,
         label: 'Burned',
         unit: 'kcal',
-        accent: context.colors.accent,
+        accent: context.colors.accentText,
         child: AnimatedNumber(
           value: ref.watch(stepCaloriesProvider),
           style: context.type.numericSmall,
@@ -186,7 +186,9 @@ class _RemainingStat extends ConsumerWidget {
           : Icons.flag_outlined,
       label: progress.goalMet ? 'Done' : 'To go',
       unit: progress.goalMet ? '' : 'steps',
-      accent: progress.goalMet ? context.colors.success : context.colors.amber,
+      accent: progress.goalMet
+          ? context.colors.successText
+          : context.colors.amberText,
       child: AnimatedNumber(
         value: progress.remaining,
         style: context.type.numericSmall,

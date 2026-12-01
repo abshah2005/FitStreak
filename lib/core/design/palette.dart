@@ -96,6 +96,36 @@ abstract final class Palette {
     Color(0xFF34A853),
   ];
 
+  // ------------------------------------------------------------------
+  // Text-safe variants of the accents.
+  //
+  // The brand values above are tuned for *fills*: a ring stroke, a chart
+  // bar, a chip background. Several of them are far too light to set text
+  // in on a white surface — amber on white is 1.7:1. These are the same
+  // hues pulled towards black (light theme) or white (dark theme) until
+  // they clear 4.5:1 against the *darkest* surface of that theme, so one
+  // value is safe on `surface`, `surfaceAlt` and `background` alike.
+  //
+  // Verified, not eyeballed: ratios are in the doc comment on each field
+  // of `AppColors`.
+  // ------------------------------------------------------------------
+  static const Color lightPrimaryText = Color(0xFF5656F0);
+  static const Color lightAccentText = Color(0xFFB04A59);
+  static const Color lightAmberText = Color(0xFF8A632B);
+  static const Color lightSuccessText = Color(0xFF1A7957);
+  static const Color lightErrorText = Color(0xFFBF3A52);
+
+  /// In dark mode only `primary` is too dim against `surfaceElevated`
+  /// (3.4:1); the other four already clear 4.9:1, so they are reused
+  /// as-is.
+  static const Color darkPrimaryText = Color(0xFF7C7CFF);
+
+  /// Ink for text or an icon sitting *on* one of the bright accent fills.
+  /// All four of those fills are light in both themes, so the ink is the
+  /// light theme's near-black in both: 5.6:1 on error, 9.4:1 on success,
+  /// 10.4:1 on amber, 6.5:1 on accent.
+  static const Color onAccentInk = Color(0xFF15152B);
+
   /// Shadow tint. Pure black reads as grey mud on an indigo background, so
   /// the shadow carries a little of the background's hue.
   static const Color lightShadow = Color(0xFF1A1A3C);

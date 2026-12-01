@@ -86,6 +86,7 @@ class AppShape extends ThemeExtension<AppShape> {
     required this.iconSmall,
     required this.iconMedium,
     required this.iconLarge,
+    required this.maxContentWidth,
   });
 
   static const AppShape standard = AppShape(
@@ -101,6 +102,7 @@ class AppShape extends ThemeExtension<AppShape> {
     iconSmall: 16,
     iconMedium: 22,
     iconLarge: 32,
+    maxContentWidth: 420,
   );
 
   /// Small controls: chips, inputs, segmented buttons.
@@ -131,6 +133,15 @@ class AppShape extends ThemeExtension<AppShape> {
   final double iconMedium;
   final double iconLarge;
 
+  /// The widest a single column of content gets. Phones never reach it;
+  /// it stops the auth form and the empty states stretching into one long
+  /// line on a tablet or a resized window.
+  final double maxContentWidth;
+
+  /// A narrower cap for a centred block of prose — an empty or error state,
+  /// where a line much longer than this is tiring to read.
+  double get maxProseWidth => maxContentWidth * 0.857;
+
   BorderRadius get radiusSmall => BorderRadius.circular(small);
   BorderRadius get radiusCard => BorderRadius.circular(card);
   BorderRadius get radiusSheet => BorderRadius.circular(sheet);
@@ -156,6 +167,7 @@ class AppShape extends ThemeExtension<AppShape> {
     double? iconSmall,
     double? iconMedium,
     double? iconLarge,
+    double? maxContentWidth,
   }) =>
       AppShape(
         small: small ?? this.small,
@@ -170,6 +182,7 @@ class AppShape extends ThemeExtension<AppShape> {
         iconSmall: iconSmall ?? this.iconSmall,
         iconMedium: iconMedium ?? this.iconMedium,
         iconLarge: iconLarge ?? this.iconLarge,
+        maxContentWidth: maxContentWidth ?? this.maxContentWidth,
       );
 
   @override

@@ -145,7 +145,7 @@ class _NoHabitsYet extends StatelessWidget {
           Icon(
             Icons.add_task_rounded,
             size: context.shape.iconLarge,
-            color: colors.textTertiary,
+            color: colors.textSecondary,
           ),
           SizedBox(height: space.md),
           Text('No habits yet', style: context.type.title),
@@ -188,7 +188,7 @@ class _HabitsError extends StatelessWidget {
           Icon(
             isOffline ? Icons.cloud_off_rounded : Icons.error_outline_rounded,
             size: context.shape.iconLarge,
-            color: isOffline ? colors.amber : colors.error,
+            color: isOffline ? colors.amberText : colors.errorText,
           ),
           SizedBox(height: space.md),
           Text(

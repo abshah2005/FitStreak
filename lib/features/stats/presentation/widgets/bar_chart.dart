@@ -81,9 +81,9 @@ class AnimatedBarChart extends StatelessWidget {
               highlightColor: colors.accent,
               goalColor: colors.amber,
               trackColor: colors.surfaceAlt,
-              labelColor: colors.textTertiary,
+              labelColor: colors.textSecondary,
               labelStyle: context.type.caption.copyWith(
-                color: colors.textTertiary,
+                color: colors.textSecondary,
               ),
               textScaler: MediaQuery.textScalerOf(context),
               gap: space.xs,

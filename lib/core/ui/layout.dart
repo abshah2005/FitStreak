@@ -190,7 +190,7 @@ class TextAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final space = context.space;
     final shape = context.shape;
-    final tint = (colour ?? context.colors.primary)
+    final tint = (colour ?? context.colors.primaryText)
         .withValues(alpha: onTap == null ? 0.4 : 1.0);
 
     return Pressable(

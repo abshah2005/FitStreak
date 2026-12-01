@@ -95,7 +95,7 @@ class MessageState extends StatelessWidget {
       child: SingleChildScrollView(
         padding: EdgeInsets.all(space.xl),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
+          constraints: BoxConstraints(maxWidth: shape.maxProseWidth),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -130,7 +130,9 @@ class MessageState extends StatelessWidget {
                   child: Center(
                     child: Text(
                       secondaryActionLabel!,
-                      style: context.type.button.copyWith(color: colors.primary),
+                      style: context.type.button.copyWith(
+                        color: colors.primaryText,
+                      ),
                     ),
                   ),
                 ),
@@ -238,7 +240,7 @@ class ErrorState extends StatelessWidget {
       icon: icon,
       title: title,
       message: messageOf(error),
-      accent: context.colors.error,
+      accent: context.colors.errorText,
       actionLabel: onRetry == null ? null : 'Try again',
       onAction: onRetry,
     );
@@ -264,7 +266,7 @@ class OfflineState extends StatelessWidget {
             'FitStreak keeps your habits in the cloud, so it needs a '
                 'connection to show today. Your steps are still being counted '
                 'on this phone.',
-        accent: context.colors.amber,
+        accent: context.colors.amberText,
         actionLabel: onRetry == null ? null : 'Try again',
         onAction: onRetry,
       );

@@ -121,7 +121,7 @@ class _GoalsCard extends StatelessWidget {
             label: 'Water goal',
             value: profile.waterGoalMl,
             unit: 'ml',
-            accent: colors.accent,
+            accent: colors.accentText,
           ),
         ),
       ],
