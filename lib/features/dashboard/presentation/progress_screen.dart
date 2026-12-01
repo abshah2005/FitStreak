@@ -116,7 +116,7 @@ class _SummaryGrid extends ConsumerWidget {
                 label: 'Best day',
                 value: summary.bestDaySteps,
                 unit: 'steps',
-                accent: colors.accent,
+                accent: colors.accentText,
               ),
             ),
           ],
@@ -130,7 +130,7 @@ class _SummaryGrid extends ConsumerWidget {
                 label: 'Goal met',
                 value: summary.daysGoalMet,
                 unit: 'days',
-                accent: colors.success,
+                accent: colors.successText,
               ),
             ),
             SizedBox(width: space.md),
@@ -141,7 +141,7 @@ class _SummaryGrid extends ConsumerWidget {
                 value: summary.habitCompletionRate * 100,
                 fractionDigits: 0,
                 unit: '%',
-                accent: colors.amber,
+                accent: colors.amberText,
               ),
             ),
           ],
@@ -166,7 +166,7 @@ class _StepsChartCard extends ConsumerWidget {
 
     return _ChartCard(
       legend: 'Goal ${AnimatedNumber.formatInt(goal)}',
-      legendColor: context.colors.amber,
+      legendColor: context.colors.amberText,
       child: AnimatedBarChart(
         goal: goal.toDouble(),
         data: <BarDatum>[
@@ -197,7 +197,7 @@ class _WaterChartCard extends ConsumerWidget {
 
     return _ChartCard(
       legend: 'Goal ${AnimatedNumber.formatInt(goal)} ml',
-      legendColor: context.colors.amber,
+      legendColor: context.colors.amberText,
       child: AnimatedBarChart(
         goal: goal.toDouble(),
         height: context.space.xxxl * 2,
@@ -332,7 +332,7 @@ class _NoDataCard extends StatelessWidget {
           Icon(
             Icons.show_chart_rounded,
             size: context.shape.iconMedium,
-            color: colors.textTertiary,
+            color: colors.textSecondary,
           ),
           SizedBox(width: space.md),
           Expanded(

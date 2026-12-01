@@ -111,9 +111,9 @@ class _AppFieldState extends State<AppField> {
                 curve: motion.inPlace,
                 style: context.type.label.copyWith(
                   color: hasError
-                      ? colors.error
+                      ? colors.errorText
                       : _focused
-                          ? colors.primary
+                          ? colors.primaryText
                           : colors.textSecondary,
                   fontWeight: _focused ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -149,7 +149,7 @@ class _AppFieldState extends State<AppField> {
                               ? colors.error
                               : _focused
                                   ? colors.primary
-                                  : colors.textTertiary,
+                                  : colors.textSecondary,
                         ),
                         duration: motion.micro,
                         curve: motion.inPlace,
@@ -185,7 +185,7 @@ class _AppFieldState extends State<AppField> {
                         isDense: true,
                         hintText: widget.hint,
                         hintStyle: context.type.body.copyWith(
-                          color: colors.textTertiary,
+                          color: colors.textSecondary,
                         ),
                         suffixText: widget.suffixText,
                         suffixStyle: context.type.label,
@@ -258,14 +258,14 @@ class FieldError extends StatelessWidget {
                     Icon(
                       Icons.error_outline_rounded,
                       size: shape.iconSmall,
-                      color: colors.error,
+                      color: colors.errorText,
                     ),
                     SizedBox(width: space.sm),
                     Expanded(
                       child: Text(
                         text,
                         style: context.type.caption.copyWith(
-                          color: colors.error,
+                          color: colors.errorText,
                         ),
                       ),
                     ),

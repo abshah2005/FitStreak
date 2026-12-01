@@ -62,10 +62,10 @@ class AppButton extends StatelessWidget {
 
     final (Color fill, Color ink, Color border) = switch (variant) {
       AppButtonVariant.primary => (colors.primary, colors.onPrimary, Colors.transparent),
-      AppButtonVariant.tonal => (colors.primaryMuted, colors.primary, Colors.transparent),
+      AppButtonVariant.tonal => (colors.primaryMuted, colors.primaryText, Colors.transparent),
       AppButtonVariant.outlined => (Colors.transparent, colors.textPrimary, colors.border),
-      AppButtonVariant.ghost => (Colors.transparent, colors.primary, Colors.transparent),
-      AppButtonVariant.danger => (colors.error, colors.onPrimary, Colors.transparent),
+      AppButtonVariant.ghost => (Colors.transparent, colors.primaryText, Colors.transparent),
+      AppButtonVariant.danger => (colors.error, colors.onAccent, Colors.transparent),
     };
 
     final height = size == AppButtonSize.regular

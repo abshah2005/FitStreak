@@ -47,7 +47,7 @@ class HabitTile extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       onLongPress: onLongPress,
-      accentBorder: isDone ? colors.success : null,
+      accentBorder: isDone ? colors.successText : null,
       padding: EdgeInsets.symmetric(
         horizontal: space.md,
         vertical: space.md,
@@ -160,7 +160,7 @@ class _HabitLabel extends StatelessWidget {
               value: progress,
               groupThousands: false,
               style: context.type.caption.copyWith(
-                color: isDone ? colors.success : colors.textSecondary,
+                color: isDone ? colors.successText : colors.textSecondary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -214,7 +214,7 @@ class _HabitProgressBar extends StatelessWidget {
             heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: isDone ? colors.success : habit.color,
+                color: isDone ? colors.successText : habit.color,
                 borderRadius: shape.radiusPill,
               ),
             ),
@@ -257,8 +257,11 @@ class _StepperControls extends StatelessWidget {
           icon: isDone ? Icons.check_rounded : Icons.add_rounded,
           tooltip: isDone ? 'Done' : 'One more',
           onPressed: onIncrement,
-          color: isDone ? colors.onPrimary : habit.color,
-          background: isDone ? colors.success : colors.muted(habit.color),
+          // Done: a dark tick on the solid success fill (9.4:1 — white on
+          // that green is only 1.9:1). Not done: the habit's own colour on
+          // a 12% wash of itself, which works on both themes' surfaces.
+          color: isDone ? colors.onAccent : habit.color,
+          background: isDone ? colors.successText : colors.muted(habit.color),
         ),
       ].map((Widget child) => _FixedSlot(child: child)).toList(),
     );
