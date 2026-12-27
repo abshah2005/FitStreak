@@ -24,18 +24,13 @@ class SplashScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: context.colors.background,
-      body: Stack(
-        children: <Widget>[
-          const Positioned(top: 0, left: 0, right: 0, child: AuthGlow()),
-          SafeArea(
-            child: session.hasError
-                ? ErrorState(
-                    error: session.error!,
-                    onRetry: () => ref.invalidate(sessionProvider),
-                  )
-                : const _Waiting(),
-          ),
-        ],
+      body: SafeArea(
+        child: session.hasError
+            ? ErrorState(
+                error: session.error!,
+                onRetry: () => ref.invalidate(sessionProvider),
+              )
+            : const _Waiting(),
       ),
     );
   }
@@ -59,7 +54,8 @@ class _Waiting extends StatelessWidget {
           ShimmerScope(
             child: SkeletonBox(
               width: space.xxxl * 2,
-              height: space.sm,
+              height: space.xs,
+              borderRadius: context.shape.radiusPill,
             ),
           ),
         ],

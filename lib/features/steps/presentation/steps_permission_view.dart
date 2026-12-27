@@ -31,7 +31,7 @@ class StepsPermissionView extends ConsumerWidget {
               'come back.'
           : 'FitStreak reads your phone’s step counter. It needs the '
               'activity recognition permission to do that, and nothing else.',
-      accent: context.colors.primary,
+      accent: context.colors.accentText,
       actionLabel: isPermanent ? 'Open settings' : 'Allow',
       onAction: isPermanent ? openAppSettings : controller.requestPermission,
     );
@@ -83,7 +83,7 @@ class _StepsManualEntryViewState extends ConsumerState<StepsManualEntryView> {
               Icon(
                 Icons.edit_outlined,
                 size: context.shape.iconMedium,
-                color: context.colors.amberText,
+                color: context.colors.textSecondary,
               ),
               SizedBox(width: space.md),
               Expanded(
@@ -130,27 +130,24 @@ class StepsLoadingView extends StatelessWidget {
     final space = context.space;
     final shape = context.shape;
 
+    // Same silhouette as `StepHeroCard`: a bare ring on the page, then the
+    // stat strip on its card.
     return ShimmerScope(
-      child: AppCard(
-        tier: CardTier.raised,
-        padding: EdgeInsets.symmetric(
-          horizontal: space.lg,
-          vertical: space.xl,
-        ),
-        child: Column(
-          children: <Widget>[
-            SkeletonBox.circle(diameter: shape.heroRingSize),
-            SizedBox(height: space.xl),
-            Row(
+      child: Column(
+        children: <Widget>[
+          SizedBox(height: space.sm),
+          SkeletonBox.circle(diameter: shape.heroRingSize),
+          SizedBox(height: space.xl),
+          AppCard(
+            padding: EdgeInsets.symmetric(vertical: space.lg),
+            child: Row(
               children: <Widget>[
-                for (var i = 0; i < 3; i++) ...<Widget>[
-                  if (i > 0) SizedBox(width: space.md),
+                for (var i = 0; i < 3; i++)
                   const Expanded(child: _SkeletonStat()),
-                ],
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

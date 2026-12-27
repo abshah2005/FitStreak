@@ -5,8 +5,9 @@ import '../../../core/design/tokens.dart';
 import '../../../core/ui/ui.dart';
 import '../application/step_view_providers.dart';
 
-/// The Today screen's hero: the gradient step ring with the count inside,
-/// and distance / calories / remaining beneath it.
+/// The Today screen's hero: the flame step ring with the count inside, set
+/// straight on the page with no card around it, and distance / calories /
+/// remaining on one hairline-divided strip beneath it.
 ///
 /// Every number here reads a *narrow* provider from
 /// `step_view_providers.dart`, and each one is its own `const`-constructible
@@ -20,19 +21,14 @@ class StepHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final space = context.space;
 
-    return AppCard(
-      tier: CardTier.raised,
-      padding: EdgeInsets.symmetric(
-        horizontal: space.lg,
-        vertical: space.xl,
-      ),
-      child: Column(
-        children: <Widget>[
-          const _StepRing(),
-          SizedBox(height: space.xl),
-          const _StepStatRow(),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SizedBox(height: space.sm),
+        const Center(child: _StepRing()),
+        SizedBox(height: space.xl),
+        const _StepStatRow(),
+      ],
     );
   }
 }
@@ -51,15 +47,20 @@ class _StepRing extends ConsumerWidget {
     return ProgressRing(
       value: progress.fraction,
       semanticLabel: 'Steps today',
-      // Success green replaces the indigo-to-pink sweep once the goal is
-      // met, so "done" is a different colour *and* a different label
-      // underneath — never colour alone.
+      // Success green replaces the flame once the goal is met, so "done"
+      // is a different colour *and* a different label underneath — never
+      // colour alone.
       gradientColors: progress.goalMet
-          ? <Color>[colors.successText, colors.successText]
+          ? <Color>[colors.success]
           : colors.ringGradient,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          Text(
+            'STEPS',
+            style: context.type.overline.copyWith(color: colors.textSecondary),
+          ),
+          SizedBox(height: space.xs),
           AnimatedNumber(
             value: progress.steps,
             style: context.type.numericXl,
@@ -126,17 +127,31 @@ class _StepStatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final space = context.space;
+    final hairline = context.shape.hairline;
+    Widget divider() => VerticalDivider(
+          width: hairline,
+          thickness: hairline,
+          color: colors.border,
+          indent: space.xs,
+          endIndent: space.xs,
+        );
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const Expanded(child: _DistanceStat()),
-        SizedBox(width: space.md),
-        const Expanded(child: _CaloriesStat()),
-        SizedBox(width: space.md),
-        const Expanded(child: _RemainingStat()),
-      ],
+    return AppCard(
+      padding: EdgeInsets.symmetric(vertical: space.lg),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const Expanded(child: _DistanceStat()),
+            divider(),
+            const Expanded(child: _CaloriesStat()),
+            divider(),
+            const Expanded(child: _RemainingStat()),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -149,7 +164,7 @@ class _DistanceStat extends ConsumerWidget {
         icon: Icons.straighten_rounded,
         label: 'Distance',
         unit: 'km',
-        accent: context.colors.primary,
+        accent: context.colors.textSecondary,
         child: AnimatedDecimal(
           value: ref.watch(stepDistanceKmProvider),
           fractionDigits: 2,
@@ -166,7 +181,7 @@ class _CaloriesStat extends ConsumerWidget {
         icon: Icons.local_fire_department_outlined,
         label: 'Burned',
         unit: 'kcal',
-        accent: context.colors.accentText,
+        accent: context.colors.textSecondary,
         child: AnimatedNumber(
           value: ref.watch(stepCaloriesProvider),
           style: context.type.numericSmall,
@@ -188,7 +203,7 @@ class _RemainingStat extends ConsumerWidget {
       unit: progress.goalMet ? '' : 'steps',
       accent: progress.goalMet
           ? context.colors.successText
-          : context.colors.amberText,
+          : context.colors.textSecondary,
       child: AnimatedNumber(
         value: progress.remaining,
         style: context.type.numericSmall,
@@ -197,8 +212,9 @@ class _RemainingStat extends ConsumerWidget {
   }
 }
 
-/// The shared shape of the three stats under the ring. Not an `AppCard`:
-/// they live inside one, and a card inside a card is a wall of rectangles.
+/// The shared shape of the three stats under the ring: a label line with
+/// its glyph, then the figure. Not an `AppCard` each: they share one strip,
+/// and a card inside a card is a wall of rectangles.
 class _InlineStat extends StatelessWidget {
   const _InlineStat({
     required this.icon,
@@ -216,22 +232,31 @@ class _InlineStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final space = context.space;
     final shape = context.shape;
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: shape.iconSmall, color: accent),
-        SizedBox(height: space.sm),
         FittedBox(child: child),
         SizedBox(height: space.xs),
-        Text(
-          unit.isEmpty ? label : '$label · $unit',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.type.caption.copyWith(
-            color: context.colors.textSecondary,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: shape.iconSmall - 2, color: accent),
+            SizedBox(width: space.xs),
+            Flexible(
+              child: Text(
+                unit.isEmpty ? label : '$label · $unit',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.caption.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );

@@ -12,8 +12,10 @@ import '../../models/habit.dart';
 /// row flies that exact badge up to the detail screen — the shared element
 /// really is the same object, which is the only case a hero is honest.
 ///
-/// Completion changes three things at once: a success border, a struck-out
-/// title and a filled check icon. Never the colour alone.
+/// A flat row, not a card: lists place several of these on one
+/// [GroupedList]. Completion changes three things at once: a struck-out
+/// title, a full success-coloured bar and a filled check button. Never the
+/// colour alone.
 class HabitTile extends StatelessWidget {
   const HabitTile({
     super.key,
@@ -33,6 +35,13 @@ class HabitTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
+  /// Where a [GroupedList] divider should start so it runs under the
+  /// title rather than under the badge: row padding + badge + gap.
+  static double dividerIndent(BuildContext context) {
+    final space = context.space;
+    return space.lg + context.shape.minTapTarget - space.xs + space.md;
+  }
+
   /// Off for the copy of this row embedded in the Today tab: two rows on
   /// screen with the same hero tag is an assertion failure, and the Habits
   /// tab is the one that navigates to the detail.
@@ -40,19 +49,16 @@ class HabitTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final space = context.space;
     final isDone = progress >= habit.targetValue;
 
-    return AppCard(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      accentBorder: isDone ? colors.successText : null,
-      padding: EdgeInsets.symmetric(
-        horizontal: space.md,
-        vertical: space.md,
+    final row = Padding(
+      padding: EdgeInsets.fromLTRB(
+        space.lg,
+        space.md,
+        space.sm,
+        space.md,
       ),
-      semanticLabel: habit.title,
       child: Row(
         children: <Widget>[
           HabitIconBadge(habit: habit, heroEnabled: heroEnabled),
@@ -70,6 +76,19 @@ class HabitTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (onTap == null && onLongPress == null) return row;
+
+    return Pressable(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      semanticLabel: habit.title,
+      // A row in a list barely moves when pressed; a deep squeeze would
+      // pull it away from the dividers above and below.
+      scale: 0.99,
+      enforceMinTapTarget: false,
+      child: row,
     );
   }
 }
@@ -93,11 +112,18 @@ class HabitIconBadge extends StatelessWidget {
     final space = context.space;
     final shape = context.shape;
 
+    final side = large
+        ? shape.minTapTarget + space.lg
+        : shape.minTapTarget - space.xs;
     final badge = Container(
-      padding: EdgeInsets.all(large ? space.lg : space.md),
+      width: side,
+      height: side,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: context.colors.muted(habit.color),
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(
+          large ? shape.card - space.xs : shape.small,
+        ),
       ),
       child: Icon(
         habit.icon,
@@ -178,8 +204,7 @@ class _HabitLabel extends StatelessWidget {
   }
 }
 
-/// A two-pixel bar under the label. Cheaper to read than a ring at this
-/// size, and it animates with one `AnimatedFractionallySizedBox`.
+/// A thin bar under the label. Cheaper to read than a ring at this size.
 class _HabitProgressBar extends StatelessWidget {
   const _HabitProgressBar({
     required this.habit,
@@ -194,33 +219,10 @@ class _HabitProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final shape = context.shape;
-    final motion = context.motion;
-    final fraction = habit.targetValue <= 0
-        ? 0.0
-        : (progress / habit.targetValue).clamp(0.0, 1.0);
-
-    return ClipRRect(
-      borderRadius: shape.radiusPill,
-      child: Container(
-        height: shape.hairline * 4,
-        color: colors.surfaceAlt,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: AnimatedFractionallySizedBox(
-            duration: motion.standard,
-            curve: motion.inPlace,
-            widthFactor: fraction,
-            heightFactor: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: isDone ? colors.successText : habit.color,
-                borderRadius: shape.radiusPill,
-              ),
-            ),
-          ),
-        ),
-      ),
+    return ProgressBar(
+      value: habit.targetValue <= 0 ? 0.0 : progress / habit.targetValue,
+      color: isDone ? colors.success : habit.color,
+      height: context.space.xs,
     );
   }
 }
@@ -257,11 +259,11 @@ class _StepperControls extends StatelessWidget {
           icon: isDone ? Icons.check_rounded : Icons.add_rounded,
           tooltip: isDone ? 'Done' : 'One more',
           onPressed: onIncrement,
-          // Done: a dark tick on the solid success fill (9.4:1 — white on
-          // that green is only 1.9:1). Not done: the habit's own colour on
-          // a 12% wash of itself, which works on both themes' surfaces.
-          color: isDone ? colors.onAccent : habit.color,
-          background: isDone ? colors.successText : colors.muted(habit.color),
+          // Done: a dark tick on the solid success fill (10:1 — white on
+          // that green is under 2:1). Not done: an ink plus on the quiet
+          // alt surface; the habit's colour already lives in its badge.
+          color: isDone ? colors.onAccent : colors.textPrimary,
+          background: isDone ? colors.success : colors.surfaceAlt,
         ),
       ].map((Widget child) => _FixedSlot(child: child)).toList(),
     );
