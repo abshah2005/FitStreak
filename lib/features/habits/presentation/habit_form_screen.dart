@@ -236,17 +236,19 @@ class _Preview extends StatelessWidget {
     final shape = context.shape;
     final motion = context.motion;
 
+    final side = shape.minTapTarget - space.xs;
     return AppCard(
-      tier: CardTier.raised,
       child: Row(
         children: <Widget>[
           AnimatedContainer(
             duration: motion.standard,
             curve: motion.inPlace,
-            padding: EdgeInsets.all(space.md),
+            width: side,
+            height: side,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.muted(colour),
-              shape: BoxShape.circle,
+              borderRadius: shape.radiusSmall,
             ),
             child: Icon(
               habitIconFor(iconKey),
@@ -337,31 +339,60 @@ class _ColourGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final space = context.space;
+    final shape = context.shape;
+    final motion = context.motion;
 
     return Wrap(
       spacing: space.sm,
       runSpacing: space.sm,
       children: <Widget>[
         for (final colour in habitColorPalette)
-          _SwatchButton(
-            selected: selected.toARGB32() == colour.toARGB32(),
-            tint: colour,
-            onTap: enabled ? () => onChanged(colour) : null,
-            child: Container(
-              width: context.shape.iconMedium,
-              height: context.shape.iconMedium,
-              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
-              // A tick inside the selected swatch, so the selection does
-              // not depend on telling two border colours apart.
-              child: selected.toARGB32() == colour.toARGB32()
-                  ? Icon(
-                      Icons.check_rounded,
-                      size: context.shape.iconSmall,
-                      color: context.colors.onAccent,
-                    )
-                  : null,
-            ),
+          Builder(
+            builder: (context) {
+              final isSelected = selected.toARGB32() == colour.toARGB32();
+              return Pressable(
+                onTap: enabled ? () => onChanged(colour) : null,
+                borderRadius: shape.radiusPill,
+                semanticLabel: 'Colour',
+                // A ring around the chosen swatch with a gap of page
+                // colour between, plus a tick inside it, so the selection
+                // does not rely on telling two hues apart.
+                child: AnimatedContainer(
+                  duration: motion.standard,
+                  curve: motion.inPlace,
+                  width: shape.minTapTarget,
+                  height: shape.minTapTarget,
+                  padding: EdgeInsets.all(space.xs - 1),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected ? colors.textPrimary : Colors.transparent,
+                      width: shape.hairline * 2,
+                    ),
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: colour,
+                      shape: BoxShape.circle,
+                    ),
+                    child: isSelected
+                        ? Icon(
+                            Icons.check_rounded,
+                            size: shape.iconSmall + 2,
+                            color: ThemeData.estimateBrightnessForColor(
+                                      colour,
+                                    ) ==
+                                    Brightness.dark
+                                ? Colors.white
+                                : colors.onAccent,
+                          )
+                        : null,
+                  ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -398,7 +429,7 @@ class _SwatchButton extends StatelessWidget {
         height: shape.minTapTarget,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? colors.muted(tint) : colors.surfaceAlt,
+          color: selected ? colors.muted(tint) : colors.surface,
           borderRadius: shape.radiusSmall,
           border: Border.all(
             color: selected ? tint : colors.border,
@@ -435,19 +466,12 @@ class _ReminderRow extends StatelessWidget {
       onTap: enabled ? onPick : null,
       child: Row(
         children: <Widget>[
-          Container(
-            padding: EdgeInsets.all(space.sm),
-            decoration: BoxDecoration(
-              color: colors.muted(isOn ? colors.amber : colors.textSecondary),
-              borderRadius: shape.radiusSmall,
-            ),
-            child: Icon(
-              isOn
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_off_outlined,
-              size: shape.iconSmall,
-              color: isOn ? colors.amberText : colors.textSecondary,
-            ),
+          Icon(
+            isOn
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            size: shape.iconMedium,
+            color: isOn ? colors.textPrimary : colors.textSecondary,
           ),
           SizedBox(width: space.md),
           Expanded(

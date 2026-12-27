@@ -40,7 +40,7 @@ class AppScreen extends StatelessWidget {
           children: <Widget>[
             Padding(
               padding: space.pageGutter.add(
-                EdgeInsets.only(top: space.lg, bottom: space.lg),
+                EdgeInsets.only(top: space.xl, bottom: space.xl),
               ),
               child: ScreenHeader(
                 title: title,
@@ -67,6 +67,7 @@ class ScreenHeader extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.leading,
+    this.eyebrow,
   });
 
   final String title;
@@ -74,12 +75,21 @@ class ScreenHeader extends StatelessWidget {
   final Widget? trailing;
   final Widget? leading;
 
+  /// A small all-caps line above the title — the date on the Today screen.
+  final String? eyebrow;
+
   @override
   Widget build(BuildContext context) {
     final space = context.space;
 
+    // With a single-line title everything centres on it; once there is an
+    // eyebrow or a subtitle the side actions pin to the top line instead of
+    // floating in the middle of a paragraph.
+    final multiLine = subtitle != null || eyebrow != null;
+
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment:
+          multiLine ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: <Widget>[
         if (leading != null) ...<Widget>[
           leading!,
@@ -89,7 +99,16 @@ class ScreenHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(title, style: context.type.headline),
+              if (eyebrow != null) ...<Widget>[
+                Text(
+                  eyebrow!.toUpperCase(),
+                  style: context.type.overline.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+                SizedBox(height: space.sm),
+              ],
+              Text(title, style: context.type.display),
               if (subtitle != null) ...<Widget>[
                 SizedBox(height: space.xs),
                 Text(
@@ -102,7 +121,10 @@ class ScreenHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) trailing!,
+        if (trailing != null) ...<Widget>[
+          SizedBox(width: space.md),
+          trailing!,
+        ],
       ],
     );
   }
@@ -122,22 +144,38 @@ class BackChevron extends StatelessWidget {
       onTap: onTap,
       borderRadius: shape.radiusPill,
       semanticLabel: 'Back',
-      child: Container(
+      child: SizedBox(
         width: shape.minTapTarget,
         height: shape.minTapTarget,
-        alignment: Alignment.centerLeft,
-        child: Icon(
-          Icons.arrow_back_rounded,
-          size: shape.iconMedium,
-          color: context.colors.textPrimary,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: shape.minTapTarget - context.space.sm,
+            height: shape.minTapTarget - context.space.sm,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.colors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: context.colors.border,
+                width: shape.hairline,
+              ),
+            ),
+            child: Icon(
+              Icons.arrow_back_rounded,
+              size: shape.iconSmall + 2,
+              color: context.colors.textPrimary,
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// A small all-caps eyebrow above a group of cards, with an optional
-/// trailing action.
+/// A section heading above a group of cards, with an optional trailing
+/// action. Sentence case at title weight: a quiet heading the eye can find,
+/// rather than a shouted all-caps label on every block.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.action});
 
@@ -148,16 +186,11 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final space = context.space;
     return Padding(
-      padding: EdgeInsets.only(left: space.xs, bottom: space.md),
+      padding: EdgeInsets.only(bottom: action == null ? space.md : space.xs),
       child: Row(
         children: <Widget>[
           Expanded(
-            child: Text(
-              text.toUpperCase(),
-              style: context.type.overline.copyWith(
-                color: context.colors.textSecondary,
-              ),
-            ),
+            child: Text(text, style: context.type.title),
           ),
           if (action != null) action!,
         ],
@@ -209,7 +242,7 @@ class TextAction extends StatelessWidget {
               label,
               style: context.type.label.copyWith(
                 color: tint,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             if (icon != null) ...<Widget>[

@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Two faces, one scale.
+/// One family, two widths.
 ///
-/// **Display / numeric: Space Grotesk.** It is the proportional derivative
-/// of Space Mono, so its figures are near-uniform in width and it ships
-/// `tnum` — which is what keeps a tweening step counter from jittering as
-/// it passes 1,999 -> 2,000. Its slightly condensed, squared-off shapes
-/// also read as athletic rather than editorial at 48px.
+/// **Numbers and headlines: Barlow Semi Condensed.** Barlow's shapes come
+/// from road and rail signage — built to be read at a glance, at a distance,
+/// in motion — which is exactly what a step count is. The semi-condensed
+/// width lets a five-digit count sit large inside the ring without
+/// crowding it, and the face ships `tnum`, so a tweening counter does not
+/// jitter as it passes 1,999 -> 2,000.
 ///
-/// **Body / UI: Inter.** Designed for screen UI at small sizes, huge
-/// x-height, unambiguous `1lI`. Nothing clever, which is the point: the
-/// numbers are the thing being looked at.
+/// **Body and UI: Barlow.** The same skeleton at normal width, so labels
+/// and numbers look like one voice rather than two fonts negotiating.
 ///
-/// Scale, unchanged from the brief: 48/52, 36/40, 24/30, 18/24, 15/22,
-/// 13/18, 11/16.
+/// Scale: 64/64 (hero count), 40/44, 26/30, 20/24 numerals; 34/38 display,
+/// 26/30 headline, 17/22 title, 15/22 body, 13/18 label, 12/16 caption.
 @immutable
 class AppTypography extends ThemeExtension<AppTypography> {
   const AppTypography({
@@ -40,43 +40,43 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required Color secondaryText,
   }) {
     return AppTypography(
-      numericXl: _numeric(48, 52, FontWeight.w700, primaryText),
-      numericLarge: _numeric(36, 40, FontWeight.w700, primaryText),
-      numericMedium: _numeric(24, 30, FontWeight.w600, primaryText),
-      numericSmall: _numeric(18, 24, FontWeight.w600, primaryText),
-      display: _display(36, 40, FontWeight.w700, primaryText),
-      headline: _display(24, 30, FontWeight.w700, primaryText),
-      title: _sans(18, 24, FontWeight.w600, primaryText),
+      numericXl: _numeric(64, 64, FontWeight.w600, primaryText),
+      numericLarge: _numeric(40, 44, FontWeight.w600, primaryText),
+      numericMedium: _numeric(26, 30, FontWeight.w600, primaryText),
+      numericSmall: _numeric(20, 24, FontWeight.w600, primaryText),
+      display: _display(34, 38, FontWeight.w600, primaryText),
+      headline: _display(26, 30, FontWeight.w600, primaryText),
+      title: _sans(17, 22, FontWeight.w600, primaryText),
       body: _sans(15, 22, FontWeight.w400, primaryText),
       bodyStrong: _sans(15, 22, FontWeight.w600, primaryText),
       label: _sans(13, 18, FontWeight.w500, secondaryText),
-      caption: _sans(11, 16, FontWeight.w500, secondaryText),
-      button: _sans(15, 22, FontWeight.w600, primaryText),
-      overline: _sans(11, 16, FontWeight.w700, secondaryText).copyWith(
-        letterSpacing: 1.0,
+      caption: _sans(12, 16, FontWeight.w500, secondaryText),
+      button: _sans(15, 20, FontWeight.w600, primaryText),
+      overline: _sans(11, 14, FontWeight.w600, secondaryText).copyWith(
+        letterSpacing: 1.4,
       ),
     );
   }
 
-  /// 48/52 — the hero step count. Tabular.
+  /// 64/64 — the hero step count. Tabular.
   final TextStyle numericXl;
 
-  /// 36/40 — a secondary big number. Tabular.
+  /// 40/44 — a secondary big number. Tabular.
   final TextStyle numericLarge;
 
-  /// 24/30 — stat tiles. Tabular.
+  /// 26/30 — stat tiles. Tabular.
   final TextStyle numericMedium;
 
-  /// 18/24 — inline figures next to a label. Tabular.
+  /// 20/24 — inline figures next to a label. Tabular.
   final TextStyle numericSmall;
 
-  /// 36/40 display face, for words rather than digits.
+  /// 34/38 display face, for words rather than digits.
   final TextStyle display;
 
-  /// 24/30 screen titles.
+  /// 26/30 screen titles.
   final TextStyle headline;
 
-  /// 18/24 card and section titles.
+  /// 17/22 card and section titles.
   final TextStyle title;
 
   /// 15/22 body copy.
@@ -86,12 +86,12 @@ class AppTypography extends ThemeExtension<AppTypography> {
   /// 13/18 field labels and metadata.
   final TextStyle label;
 
-  /// 11/16 the smallest text in the app.
+  /// 12/16 the smallest text in the app.
   final TextStyle caption;
 
   final TextStyle button;
 
-  /// 11/16 all-caps section eyebrow.
+  /// 11/14 all-caps section eyebrow, widely tracked.
   final TextStyle overline;
 
   static const List<FontFeature> _tabular = <FontFeature>[
@@ -104,7 +104,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     FontWeight weight,
     Color colour,
   ) =>
-      GoogleFonts.spaceGrotesk(
+      GoogleFonts.barlowSemiCondensed(
         fontSize: size,
         height: lineHeight / size,
         fontWeight: weight,
@@ -112,7 +112,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
         fontFeatures: _tabular,
         // Big digits set at their default tracking look gappy; pulling them
         // together is what makes a counter read as one object.
-        letterSpacing: -size * 0.02,
+        letterSpacing: -size * 0.025,
       );
 
   static TextStyle _display(
@@ -121,12 +121,12 @@ class AppTypography extends ThemeExtension<AppTypography> {
     FontWeight weight,
     Color colour,
   ) =>
-      GoogleFonts.spaceGrotesk(
+      GoogleFonts.barlowSemiCondensed(
         fontSize: size,
         height: lineHeight / size,
         fontWeight: weight,
         color: colour,
-        letterSpacing: -size * 0.02,
+        letterSpacing: -size * 0.01,
       );
 
   static TextStyle _sans(
@@ -135,7 +135,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     FontWeight weight,
     Color colour,
   ) =>
-      GoogleFonts.inter(
+      GoogleFonts.barlow(
         fontSize: size,
         height: lineHeight / size,
         fontWeight: weight,

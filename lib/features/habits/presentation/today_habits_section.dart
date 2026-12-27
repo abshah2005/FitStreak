@@ -56,19 +56,14 @@ class _TodayHabitList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final space = context.space;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return GroupedList(
+      dividerIndent: HabitTile.dividerIndent(context),
       children: <Widget>[
         for (var i = 0; i < habitIds.length; i++)
-          Padding(
-            padding: EdgeInsets.only(bottom: space.md),
-            child: StaggeredEntrance(
-              key: ValueKey<String>(habitIds[i]),
-              index: i,
-              child: TodayHabitRow(habitId: habitIds[i]),
-            ),
+          StaggeredEntrance(
+            key: ValueKey<String>(habitIds[i]),
+            index: i,
+            child: TodayHabitRow(habitId: habitIds[i]),
           ),
       ],
     );

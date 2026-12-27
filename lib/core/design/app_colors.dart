@@ -17,9 +17,18 @@ import 'palette.dart';
 /// - [textTertiary] peaks at 3.1:1 and is therefore reserved for the
 ///   **disabled** state, where WCAG does not apply. Nothing readable uses
 ///   it; `grep textTertiary lib/features` should return nothing.
-/// - The bright [accent], [amber], [success] and [error] values are *fill*
-///   colours. Anything that carries text or draws a small shape uses the
-///   matching [accentText] / [amberText] / [successText] / [errorText].
+/// - The bright [accent], [water], [amber], [success] and [error] values
+///   are *fill* colours. Anything that carries text or draws a small shape
+///   uses the matching `*Text` variant.
+///
+/// Roles, since the redesign:
+///
+/// - [primary] is **ink** — the theme's own text colour. It fills the
+///   primary button, the selected segment and the focused field border.
+///   [onPrimary] is the page colour that sits on it.
+/// - [accent] is **flame**, the single brand colour, and it is reserved for
+///   progress: the step ring, the streak, today's bar in a chart.
+/// - [water] is the water metric. Nothing else is coloured.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -32,11 +41,13 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.amber,
     required this.success,
     required this.error,
+    required this.water,
     required this.primaryText,
     required this.accentText,
     required this.amberText,
     required this.successText,
     required this.errorText,
+    required this.waterText,
     required this.onAccent,
     required this.background,
     required this.surface,
@@ -53,19 +64,21 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const AppColors dark = AppColors(
     brightness: Brightness.dark,
-    primary: Palette.primary,
-    primaryPressed: Palette.primaryPressed,
-    primaryMuted: Palette.primaryMuted,
-    onPrimary: Palette.onBrand,
-    accent: Palette.accent,
+    primary: Palette.darkTextPrimary,
+    primaryPressed: Palette.darkInkPressed,
+    primaryMuted: Palette.darkInkMuted,
+    onPrimary: Palette.darkBackground,
+    accent: Palette.darkFlame,
     amber: Palette.amber,
     success: Palette.success,
     error: Palette.error,
-    primaryText: Palette.darkPrimaryText,
-    accentText: Palette.accent,
+    water: Palette.darkWater,
+    primaryText: Palette.darkTextPrimary,
+    accentText: Palette.darkFlameText,
     amberText: Palette.amber,
     successText: Palette.success,
     errorText: Palette.error,
+    waterText: Palette.darkWaterText,
     onAccent: Palette.onAccentInk,
     background: Palette.darkBackground,
     surface: Palette.darkSurface,
@@ -76,25 +89,33 @@ class AppColors extends ThemeExtension<AppColors> {
     textSecondary: Palette.darkTextSecondary,
     textTertiary: Palette.darkTextTertiary,
     shadow: Palette.darkShadow,
-    ringGradient: Palette.ringGradient,
-    chartSeries: Palette.chartSeries,
+    ringGradient: <Color>[Palette.darkFlame],
+    chartSeries: <Color>[
+      Palette.darkFlame,
+      Palette.darkWater,
+      Palette.success,
+      Palette.amber,
+      Palette.darkTextSecondary,
+    ],
   );
 
   static const AppColors light = AppColors(
     brightness: Brightness.light,
-    primary: Palette.primary,
-    primaryPressed: Palette.primaryPressed,
-    primaryMuted: Palette.primaryMuted,
-    onPrimary: Palette.onBrand,
-    accent: Palette.accent,
+    primary: Palette.lightTextPrimary,
+    primaryPressed: Palette.lightInkPressed,
+    primaryMuted: Palette.lightInkMuted,
+    onPrimary: Palette.lightSurface,
+    accent: Palette.lightFlame,
     amber: Palette.amber,
     success: Palette.success,
     error: Palette.error,
-    primaryText: Palette.lightPrimaryText,
-    accentText: Palette.lightAccentText,
+    water: Palette.lightWater,
+    primaryText: Palette.lightTextPrimary,
+    accentText: Palette.lightFlameText,
     amberText: Palette.lightAmberText,
     successText: Palette.lightSuccessText,
     errorText: Palette.lightErrorText,
+    waterText: Palette.lightWaterText,
     onAccent: Palette.onAccentInk,
     background: Palette.lightBackground,
     surface: Palette.lightSurface,
@@ -105,8 +126,14 @@ class AppColors extends ThemeExtension<AppColors> {
     textSecondary: Palette.lightTextSecondary,
     textTertiary: Palette.lightTextTertiary,
     shadow: Palette.lightShadow,
-    ringGradient: Palette.ringGradient,
-    chartSeries: Palette.chartSeries,
+    ringGradient: <Color>[Palette.lightFlame],
+    chartSeries: <Color>[
+      Palette.lightFlame,
+      Palette.lightWater,
+      Palette.lightSuccessText,
+      Palette.lightAmberText,
+      Palette.lightTextSecondary,
+    ],
   );
 
   final Brightness brightness;
@@ -120,27 +147,33 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color success;
   final Color error;
 
+  /// The water metric's fill — rings, bars, the water progress track.
+  final Color water;
+
   // ------------------------------------------------------------------
   // Text-safe variants. Use these whenever an accent carries *text*; use
   // the fill values above for strokes, bars, chips and icon haloes, where
   // WCAG's 3:1 graphics threshold applies and all of them clear it.
   // ------------------------------------------------------------------
 
-  /// 5.3:1 on light `surface`, 4.6:1 on light `surfaceAlt`;
-  /// 5.2:1 / 4.7:1 in dark.
+  /// Links and text actions. Ink, like [textPrimary]; a link is told apart
+  /// by its weight and position, not by a second hue.
   final Color primaryText;
 
-  /// 5.3:1 / 4.6:1 light; 6.4:1 / 5.8:1 dark.
+  /// 4.9:1+ light; 6.3:1+ dark.
   final Color accentText;
 
-  /// 5.4:1 / 4.7:1 light; 10.2:1 / 9.2:1 dark.
+  /// 4.9:1+ light; 9.4:1+ dark.
   final Color amberText;
 
-  /// 5.4:1 / 4.7:1 light; 9.2:1 / 8.3:1 dark.
+  /// 4.9:1+ light; 9.1:1+ dark.
   final Color successText;
 
-  /// 5.3:1 / 4.7:1 light; 5.4:1 / 4.9:1 dark.
+  /// 5.2:1+ light; 5.3:1+ dark.
   final Color errorText;
+
+  /// Water for text and small glyphs.
+  final Color waterText;
 
   /// Ink for text or an icon placed on an [accent], [amber], [success] or
   /// [error] fill. [onPrimary] is the white one, for the indigo fill only.
@@ -165,7 +198,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// A 12%-opacity wash of [colour], for chip fills and icon haloes. One
   /// helper so the alpha value itself is not re-typed per widget.
-  Color muted(Color colour) => colour.withValues(alpha: 0.12);
+  Color muted(Color colour) => colour.withValues(alpha: isDark ? 0.16 : 0.12);
 
   /// A 24%-opacity wash, for a ring's unfilled track and divider accents.
   Color track(Color colour) => colour.withValues(alpha: 0.2);
@@ -185,11 +218,13 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? amber,
     Color? success,
     Color? error,
+    Color? water,
     Color? primaryText,
     Color? accentText,
     Color? amberText,
     Color? successText,
     Color? errorText,
+    Color? waterText,
     Color? onAccent,
     Color? background,
     Color? surface,
@@ -213,11 +248,13 @@ class AppColors extends ThemeExtension<AppColors> {
         amber: amber ?? this.amber,
         success: success ?? this.success,
         error: error ?? this.error,
+        water: water ?? this.water,
         primaryText: primaryText ?? this.primaryText,
         accentText: accentText ?? this.accentText,
         amberText: amberText ?? this.amberText,
         successText: successText ?? this.successText,
         errorText: errorText ?? this.errorText,
+        waterText: waterText ?? this.waterText,
         onAccent: onAccent ?? this.onAccent,
         background: background ?? this.background,
         surface: surface ?? this.surface,
@@ -248,11 +285,13 @@ class AppColors extends ThemeExtension<AppColors> {
       amber: Color.lerp(amber, other.amber, t)!,
       success: Color.lerp(success, other.success, t)!,
       error: Color.lerp(error, other.error, t)!,
+      water: Color.lerp(water, other.water, t)!,
       primaryText: Color.lerp(primaryText, other.primaryText, t)!,
       accentText: Color.lerp(accentText, other.accentText, t)!,
       amberText: Color.lerp(amberText, other.amberText, t)!,
       successText: Color.lerp(successText, other.successText, t)!,
       errorText: Color.lerp(errorText, other.errorText, t)!,
+      waterText: Color.lerp(waterText, other.waterText, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,

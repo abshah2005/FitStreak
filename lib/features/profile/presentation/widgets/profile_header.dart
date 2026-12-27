@@ -9,9 +9,8 @@ import '../../models/user_profile.dart';
 /// Takes a plain [UserProfile] and no `ref`, which keeps it reusable and
 /// trivial to render in a widget test.
 ///
-/// The avatar sits on a gradient ring — the same two brand colours as the
-/// step ring — so the one place the user's own face appears is also the one
-/// place the full gradient appears outside the hero.
+/// The avatar sits in a plain hairline ring: the user's face, or their
+/// initials, is the only thing in this block that needs to be looked at.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.profile});
 
@@ -29,20 +28,13 @@ class ProfileHeader extends StatelessWidget {
         Container(
           padding: EdgeInsets.all(space.xs / 2),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: colors.ringGradient,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
             shape: BoxShape.circle,
-          ),
-          child: Container(
-            padding: EdgeInsets.all(space.xs / 2),
-            decoration: BoxDecoration(
-              color: colors.background,
-              shape: BoxShape.circle,
+            border: Border.all(
+              color: colors.border,
+              width: context.shape.hairline,
             ),
-            child: ClipOval(
+          ),
+          child: ClipOval(
               child: SizedBox(
                 height: diameter,
                 width: diameter,
@@ -57,7 +49,6 @@ class ProfileHeader extends StatelessWidget {
                       ),
               ),
             ),
-          ),
         ),
         SizedBox(width: space.lg),
         Expanded(
@@ -66,7 +57,7 @@ class ProfileHeader extends StatelessWidget {
             children: <Widget>[
               Text(
                 profile.name,
-                style: context.type.title,
+                style: context.type.headline,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -87,8 +78,7 @@ class ProfileHeader extends StatelessWidget {
   }
 }
 
-/// The user's initials on a muted indigo disc, used whenever there is no
-/// photo. Public so the network-image fallback can reuse it.
+/// The user's initials on a quiet disc, used whenever there is no photo. Public so the network-image fallback can reuse it.
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar({super.key, required this.name});
 
@@ -98,11 +88,11 @@ class InitialsAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return ColoredBox(
-      color: colors.primaryMuted,
+      color: colors.surfaceAlt,
       child: Center(
         child: Text(
           _initials(name),
-          style: context.type.numericSmall.copyWith(color: colors.primary),
+          style: context.type.numericSmall.copyWith(color: colors.textPrimary),
         ),
       ),
     );

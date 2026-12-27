@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../design/tokens.dart';
@@ -16,15 +18,16 @@ class AppNavItem {
   final String label;
 }
 
-/// The bottom navigation bar, with a pill indicator that slides between
-/// tabs and icons that cross-fade between their outline and filled forms.
+/// The bottom navigation bar: a full-width, flush strip with a hairline top
+/// edge and a short flame-coloured indicator that slides above the active
+/// tab, while the icons cross-fade between their outline and filled forms.
 ///
 /// Not `NavigationBar`: Material's indicator pops in and out at the
 /// destination rather than travelling, which is the single clearest tell
 /// that an app is using stock components.
 ///
-/// Floats above the content on a `surfaceElevated` bar with the raised
-/// shadow, so the screens behind it scroll under a real object.
+/// The bar is translucent and blurs what scrolls beneath it, so the screens
+/// keep running edge to edge instead of stopping at a solid slab.
 class AppNavBar extends StatelessWidget {
   const AppNavBar({
     super.key,
@@ -50,52 +53,62 @@ class AppNavBar extends StatelessWidget {
         ? 0.0
         : (currentIndex / (items.length - 1)) * 2 - 1;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        space.lg,
-        0,
-        space.lg,
-        space.md + MediaQuery.viewPaddingOf(context).bottom / 2,
-      ),
-      child: Container(
-        padding: EdgeInsets.all(space.sm),
-        decoration: BoxDecoration(
-          color: colors.surfaceElevated,
-          borderRadius: shape.radiusPill,
-          border: Border.all(color: colors.border, width: shape.hairline),
-          boxShadow: context.elevation.raised,
-        ),
-        child: Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: AnimatedAlign(
-                duration: motion.standard,
-                curve: motion.inPlace,
-                alignment: Alignment(alignX, 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / items.length,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: colors.primaryMuted,
-                      borderRadius: shape.radiusPill,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          padding: EdgeInsets.only(
+            left: space.sm,
+            right: space.sm,
+            bottom: MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          decoration: BoxDecoration(
+            color: colors.background.withValues(alpha: 0.86),
+            border: Border(
+              top: BorderSide(color: colors.border, width: shape.hairline),
+            ),
+          ),
+          child: Stack(
+            children: <Widget>[
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: space.xs / 2 + shape.hairline,
+                child: AnimatedAlign(
+                  duration: motion.standard,
+                  curve: motion.inPlace,
+                  alignment: Alignment(alignX, 0),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / items.length,
+                    child: Center(
+                      child: Container(
+                        width: space.xl,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(space.xs),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Row(
-              children: <Widget>[
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    child: _NavTab(
-                      item: items[i],
-                      selected: i == currentIndex,
-                      onTap: () => onSelected(i),
+              Row(
+                children: <Widget>[
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _NavTab(
+                        item: items[i],
+                        selected: i == currentIndex,
+                        onTap: () => onSelected(i),
+                      ),
                     ),
-                  ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -121,7 +134,7 @@ class _NavTab extends StatelessWidget {
     final space = context.space;
     final shape = context.shape;
     final motion = context.motion;
-    final tint = selected ? colors.primary : colors.textSecondary;
+    final tint = selected ? colors.textPrimary : colors.textSecondary;
 
     return Pressable(
       onTap: onTap,
@@ -129,7 +142,7 @@ class _NavTab extends StatelessWidget {
       semanticLabel: item.label,
       enforceMinTapTarget: false,
       child: SizedBox(
-        height: shape.minTapTarget,
+        height: shape.minTapTarget + space.lg,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
@@ -150,13 +163,13 @@ class _NavTab extends StatelessWidget {
                 color: tint,
               ),
             ),
-            SizedBox(height: space.xs / 2),
+            SizedBox(height: space.xs),
             AnimatedDefaultTextStyle(
               duration: motion.micro,
               curve: motion.inPlace,
               style: context.type.caption.copyWith(
                 color: tint,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
               child: Text(item.label),
             ),

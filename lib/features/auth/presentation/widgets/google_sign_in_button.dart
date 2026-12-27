@@ -39,15 +39,15 @@ class GoogleSignInButton extends StatelessWidget {
       opacity: enabled || isLoading ? 1 : 0.4,
       child: Pressable(
         onTap: enabled ? onPressed : null,
-        borderRadius: shape.radiusSmall,
+        borderRadius: shape.radiusPill,
         semanticLabel: label,
         enforceMinTapTarget: false,
         child: Container(
-          height: shape.minTapTarget + space.xs,
+          height: shape.minTapTarget + space.sm,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: colors.surface,
-            borderRadius: shape.radiusSmall,
+            borderRadius: shape.radiusPill,
             border: Border.all(color: colors.border, width: shape.hairline),
           ),
           child: AnimatedSwitcher(

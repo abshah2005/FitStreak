@@ -73,17 +73,17 @@ class _ProfileBody extends ConsumerWidget {
       padding: space.pageGutter.add(space.scrollBottomInset),
       children: <Widget>[
         ProfileHeader(profile: profile),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         FieldError(message: error?.message),
         const SectionLabel('Daily goals'),
         _GoalsCard(profile: profile),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         const SectionLabel('About you'),
         _BodyStatsCard(profile: profile),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         const SectionLabel('Appearance'),
         const _AppearanceCard(),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         const SectionLabel('Reminders'),
         ReminderSettingsCard(profile: profile),
         SizedBox(height: space.xxl),
@@ -101,28 +101,22 @@ class _GoalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final space = context.space;
 
-    return Row(
+    return StatGrid(
       children: <Widget>[
-        Expanded(
-          child: StatTile(
-            icon: Icons.directions_walk_rounded,
-            label: 'Step goal',
-            value: profile.stepGoal,
-            unit: 'steps',
-            accent: colors.primary,
-          ),
+        StatBlock(
+          icon: Icons.directions_walk_rounded,
+          label: 'Step goal',
+          value: profile.stepGoal,
+          unit: 'steps',
+          accent: colors.accent,
         ),
-        SizedBox(width: space.md),
-        Expanded(
-          child: StatTile(
-            icon: Icons.water_drop_outlined,
-            label: 'Water goal',
-            value: profile.waterGoalMl,
-            unit: 'ml',
-            accent: colors.accentText,
-          ),
+        StatBlock(
+          icon: Icons.water_drop_outlined,
+          label: 'Water goal',
+          value: profile.waterGoalMl,
+          unit: 'ml',
+          accent: colors.water,
         ),
       ],
     );
@@ -206,10 +200,13 @@ class _DetailRow extends StatelessWidget {
     final shape = context.shape;
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: space.lg, vertical: space.lg),
+      padding: EdgeInsets.symmetric(
+        horizontal: space.lg + space.xs,
+        vertical: space.lg,
+      ),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: shape.iconMedium, color: colors.textSecondary),
+          Icon(icon, size: shape.iconMedium - 2, color: colors.textSecondary),
           SizedBox(width: space.md),
           Expanded(child: Text(label, style: context.type.body)),
           Text(value, style: context.type.bodyStrong),
@@ -224,7 +221,9 @@ class _RowDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.space.lg),
+        padding: EdgeInsets.only(
+          left: context.space.lg * 2 + context.space.xs * 3 + context.shape.iconMedium,
+        ),
         child: Divider(height: context.shape.hairline),
       );
 }
@@ -247,7 +246,7 @@ class _AppearanceCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('Theme', style: context.type.title),
+          Text('Theme', style: context.type.bodyStrong),
           SizedBox(height: space.md),
           // Labels without icons: three segments carrying both an icon and
           // a label are wider than a narrow phone at a large font scale,
@@ -261,7 +260,7 @@ class _AppearanceCard extends ConsumerWidget {
           ),
           SizedBox(height: space.md),
           Text(
-            'Remembered on this device. Switching cross-fades the whole app.',
+            'Remembered on this device.',
             style: context.type.caption.copyWith(
               color: context.colors.textSecondary,
             ),
@@ -284,7 +283,7 @@ class _SignOutButton extends ConsumerWidget {
     return AppButton(
       label: 'Sign out',
       icon: Icons.logout_rounded,
-      variant: AppButtonVariant.outlined,
+      variant: AppButtonVariant.dangerGhost,
       isLoading: isSigningOut,
       onPressed: () => _confirmSignOut(context, ref),
     );

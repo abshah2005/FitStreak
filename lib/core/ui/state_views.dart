@@ -89,7 +89,7 @@ class MessageState extends StatelessWidget {
     final colors = context.colors;
     final space = context.space;
     final shape = context.shape;
-    final tint = accent ?? colors.primary;
+    final tint = accent ?? colors.textPrimary;
 
     return Center(
       child: SingleChildScrollView(
@@ -145,8 +145,8 @@ class MessageState extends StatelessWidget {
   }
 }
 
-/// The icon's tinted disc, with a second, wider ring behind it so the mark
-/// has some weight on an otherwise empty screen.
+/// The icon on a small bordered tile. One quiet mark, not a glowing disc:
+/// the words carry the state, the icon only says which kind it is.
 class _Halo extends StatelessWidget {
   const _Halo({required this.icon, required this.tint});
 
@@ -155,23 +155,20 @@ class _Halo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final space = context.space;
+    final colors = context.colors;
     final shape = context.shape;
+    final size = shape.minTapTarget + context.space.lg;
 
     return Container(
-      padding: EdgeInsets.all(space.md),
+      width: size,
+      height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.06),
-        shape: BoxShape.circle,
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(shape.card - context.space.xs),
+        border: Border.all(color: colors.border, width: shape.hairline),
       ),
-      child: Container(
-        padding: EdgeInsets.all(space.lg),
-        decoration: BoxDecoration(
-          color: context.colors.muted(tint),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, size: shape.iconLarge, color: tint),
-      ),
+      child: Icon(icon, size: shape.iconLarge, color: tint),
     );
   }
 }
@@ -199,7 +196,7 @@ class EmptyState extends StatelessWidget {
         icon: icon,
         title: title,
         message: message,
-        accent: context.colors.primary,
+        accent: context.colors.textPrimary,
         actionLabel: actionLabel,
         onAction: onAction,
       );

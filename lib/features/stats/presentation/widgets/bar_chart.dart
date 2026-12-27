@@ -22,8 +22,9 @@ class BarDatum {
 
 /// A bar chart, painted here rather than taken from a chart package.
 ///
-/// The reason is the brief's: the series has to be the palette's own
-/// gradient and the goal line has to be the palette's amber, and bending a
+/// The reason is the brief's: the bars are flat and two-toned — ink for a
+/// day that met the goal, a muted tone for one that did not, the metric's
+/// own colour for today — with the goal as a dashed rule, and bending a
 /// library's theme into that costs more code than the painter does. It also
 /// means the entry animation is one `TweenAnimationBuilder` driving one
 /// painter rather than a library's own animation system running beside
@@ -38,7 +39,11 @@ class AnimatedBarChart extends StatelessWidget {
     required this.data,
     required this.goal,
     this.height,
+    this.highlightColor,
   });
+
+  /// Today's bar. Defaults to flame; the water chart passes water blue.
+  final Color? highlightColor;
 
   final List<BarDatum> data;
 
@@ -77,10 +82,11 @@ class AnimatedBarChart extends StatelessWidget {
               goal: goal,
               maxValue: maxValue <= 0 ? 1 : maxValue,
               progress: t,
-              barGradient: colors.ringGradient,
-              highlightColor: colors.accent,
-              goalColor: colors.amber,
-              trackColor: colors.surfaceAlt,
+              metColor: colors.textPrimary,
+              baseColor: colors.textSecondary.withValues(alpha: 0.38),
+              highlightColor: highlightColor ?? colors.accent,
+              goalColor: colors.textSecondary,
+              trackColor: colors.border,
               labelColor: colors.textSecondary,
               labelStyle: context.type.caption.copyWith(
                 color: colors.textSecondary,
@@ -103,7 +109,8 @@ class _BarChartPainter extends CustomPainter {
     required this.goal,
     required this.maxValue,
     required this.progress,
-    required this.barGradient,
+    required this.metColor,
+    required this.baseColor,
     required this.highlightColor,
     required this.goalColor,
     required this.trackColor,
@@ -119,7 +126,8 @@ class _BarChartPainter extends CustomPainter {
   final double goal;
   final double maxValue;
   final double progress;
-  final List<Color> barGradient;
+  final Color metColor;
+  final Color baseColor;
   final Color highlightColor;
   final Color goalColor;
   final Color trackColor;
@@ -141,7 +149,11 @@ class _BarChartPainter extends CustomPainter {
     if (plotHeight <= 0) return;
 
     final slot = size.width / data.length;
-    final barWidth = math.max(slot - gap, 2.0);
+    // A week gets slim bars with real air between them; a month, where the
+    // slots are narrow, keeps just the minimum gap.
+    final barWidth = slot > gap * 8
+        ? math.min(slot * 0.5, gap * 7)
+        : math.max(slot - gap, 2.0);
     final labelEvery = (data.length / _maxLabels).ceil();
 
     for (var i = 0; i < data.length; i++) {
@@ -150,12 +162,12 @@ class _BarChartPainter extends CustomPainter {
       final fraction = (datum.value / maxValue).clamp(0.0, 1.0);
       final barHeight = plotHeight * fraction * progress;
 
-      // The track: a full-height bar at the lowest surface tier, so a zero
-      // day is still a visible slot rather than a hole in the chart.
+      // A short stub on the baseline, so a zero day is still a visible slot
+      // rather than a hole in the chart.
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(left, 0, barWidth, plotHeight),
-          Radius.circular(radius),
+          Rect.fromLTWH(left, plotHeight - radius, barWidth, radius),
+          Radius.circular(radius / 2),
         ),
         Paint()..color = trackColor,
       );
@@ -167,18 +179,10 @@ class _BarChartPainter extends CustomPainter {
           barWidth,
           barHeight,
         );
-        final paint = Paint();
-        if (datum.highlight) {
-          paint.color = highlightColor;
-        } else {
-          // Vertical ramp over the *plot*, not the bar, so two bars of
-          // different heights share the same colour at the same value.
-          paint.shader = LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: barGradient,
-          ).createShader(Rect.fromLTWH(left, 0, barWidth, plotHeight));
-        }
+        final paint = Paint()
+          ..color = datum.highlight
+              ? highlightColor
+              : (goal > 0 && datum.value >= goal ? metColor : baseColor);
         canvas.drawRRect(
           RRect.fromRectAndRadius(rect, Radius.circular(radius)),
           paint,
@@ -216,10 +220,10 @@ class _BarChartPainter extends CustomPainter {
     final y = plotHeight * (1 - (goal / maxValue).clamp(0.0, 1.0));
     final paint = Paint()
       ..color = goalColor
-      ..strokeWidth = 1.5
+      ..strokeWidth = 1
       ..strokeCap = StrokeCap.round;
 
-    const dash = 5.0;
+    const dash = 4.0;
     const space = 4.0;
     for (var x = 0.0; x < size.width; x += dash + space) {
       canvas.drawLine(
@@ -243,6 +247,8 @@ class _BarChartPainter extends CustomPainter {
       oldDelegate.goal != goal ||
       oldDelegate.labelColor != labelColor ||
       oldDelegate.trackColor != trackColor ||
+      oldDelegate.metColor != metColor ||
+      oldDelegate.highlightColor != highlightColor ||
       !_sameData(oldDelegate.data, data);
 
   static bool _sameData(List<BarDatum> a, List<BarDatum> b) {
