@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../design/tokens.dart';
 
-/// A circular progress arc with a gradient stroke and rounded caps.
+/// A circular progress arc with rounded caps — flat flame by default, with
+/// gradient support kept for callers that pass more than one colour.
 ///
 /// - Sweeps `0 -> value` once on first build over `motion.large`, then
 ///   tweens to each later value over `motion.standard`, so arriving on the
@@ -83,7 +84,7 @@ class _ProgressRingState extends State<ProgressRing> {
                 progress: animated,
                 strokeWidth: stroke,
                 gradientColors: gradient,
-                trackColor: widget.trackColor ?? colors.track(colors.border),
+                trackColor: widget.trackColor ?? colors.border,
               ),
               child: child,
             ),

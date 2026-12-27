@@ -105,7 +105,7 @@ class _ReminderToggle extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Water reminders', style: context.type.title),
+                Text('Water reminders', style: context.type.bodyStrong),
                 SizedBox(height: space.xs),
                 Text(
                   'A notification every interval, during your chosen hours.',

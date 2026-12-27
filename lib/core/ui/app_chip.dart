@@ -25,7 +25,7 @@ class AppChip extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
-  /// Defaults to `colors.primary`. A habit chip passes the habit's colour.
+  /// Defaults to ink. A habit chip passes the habit's colour.
   final Color? accent;
 
   /// Adds a tick when selected. On for a multi-select set; off for a
@@ -40,46 +40,66 @@ class AppChip extends StatelessWidget {
     final shape = context.shape;
     final motion = context.motion;
     // `tint` draws the border; `ink` sets the label, which needs 4.5:1.
+    // Without an accent a selected chip inverts — ink fill, page-coloured
+    // label — which is the strongest "on" a monochrome palette can say.
+    final inverted = accent == null;
     final tint = accent ?? colors.primary;
-    final ink = accent ?? colors.primaryText;
+    final ink = inverted ? colors.onPrimary : accent!;
+    final idleInk = colors.textPrimary;
 
     final content = AnimatedContainer(
       duration: motion.standard,
       curve: motion.inPlace,
-      padding: EdgeInsets.symmetric(horizontal: space.lg, vertical: space.sm),
+      padding: EdgeInsets.symmetric(horizontal: space.lg, vertical: space.md),
       decoration: BoxDecoration(
-        color: selected ? colors.muted(tint) : colors.surfaceAlt,
+        color: selected
+            ? (inverted ? tint : colors.muted(tint))
+            : colors.surfaceAlt,
         borderRadius: shape.radiusPill,
         border: Border.all(
           color: selected ? tint : colors.border,
           width: shape.hairline,
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(
-              icon,
-              size: shape.iconSmall,
-              color: selected ? ink : colors.textSecondary,
+      // Shrink-wraps inside a `Wrap`, centres when a parent stretches it
+      // (the water cups sit in `Expanded`s).
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(
+                icon,
+                size: shape.iconSmall,
+                color: selected ? ink : colors.textSecondary,
+              ),
+              SizedBox(width: space.xs),
+            ],
+            Flexible(
+              child: AnimatedDefaultTextStyle(
+                duration: motion.standard,
+                curve: motion.inPlace,
+                style: context.type.label.copyWith(
+                  color: selected ? ink : idleInk,
+                  fontWeight: FontWeight.w600,
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                ),
+              ),
             ),
-            SizedBox(width: space.sm),
+            if (selected && showSelectedCheck) ...<Widget>[
+              SizedBox(width: space.sm),
+              Icon(Icons.check_rounded, size: shape.iconSmall, color: ink),
+            ],
           ],
-          AnimatedDefaultTextStyle(
-            duration: motion.standard,
-            curve: motion.inPlace,
-            style: context.type.label.copyWith(
-              color: selected ? ink : colors.textSecondary,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-            child: Text(label),
-          ),
-          if (selected && showSelectedCheck) ...<Widget>[
-            SizedBox(width: space.sm),
-            Icon(Icons.check_rounded, size: shape.iconSmall, color: ink),
-          ],
-        ],
+        ),
       ),
     );
 
@@ -123,9 +143,8 @@ class SegmentedChips<T> extends StatelessWidget {
 
     final index = values.indexOf(selected);
     // -1..1 across the track, which is what AnimatedAlign's x expects.
-    final alignX = values.length < 2
-        ? 0.0
-        : (index / (values.length - 1)) * 2 - 1;
+    final alignX =
+        values.length < 2 ? 0.0 : (index / (values.length - 1)) * 2 - 1;
 
     return Container(
       padding: EdgeInsets.all(space.xs),
@@ -145,8 +164,13 @@ class SegmentedChips<T> extends StatelessWidget {
                 widthFactor: 1 / values.length,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: colors.primary,
+                    color: colors.surfaceElevated,
                     borderRadius: shape.radiusPill,
+                    border: Border.all(
+                      color: colors.border,
+                      width: shape.hairline,
+                    ),
+                    boxShadow: context.elevation.raised,
                   ),
                 ),
               ),
@@ -169,10 +193,9 @@ class SegmentedChips<T> extends StatelessWidget {
                         curve: motion.inPlace,
                         style: context.type.label.copyWith(
                           color: value == selected
-                              ? colors.onPrimary
+                              ? colors.textPrimary
                               : colors.textSecondary,
-                          fontWeight:
-                              value == selected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                         child: Text(labelOf(value)),
                       ),

@@ -76,7 +76,7 @@ class HabitDetailScreen extends ConsumerWidget {
             SizedBox(height: space.md),
             AppButton(
               label: 'Delete habit',
-              variant: AppButtonVariant.ghost,
+              variant: AppButtonVariant.dangerGhost,
               onPressed: () => _deleteAndLeave(context, ref, live),
             ),
           ],
@@ -120,7 +120,7 @@ class _DetailHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(habit.title, style: context.type.headline),
+              Text(habit.title, style: context.type.display),
               SizedBox(height: space.xs),
               Text(
                 'Target ${habit.targetValue}'
@@ -156,7 +156,6 @@ class _TodayCard extends ConsumerWidget {
         habit.targetValue <= 0 ? 0.0 : progress / habit.targetValue;
 
     return AppCard(
-      tier: CardTier.raised,
       child: Row(
         children: <Widget>[
           ProgressRing(
@@ -164,8 +163,8 @@ class _TodayCard extends ConsumerWidget {
             size: shape.heroRingSize / 2,
             strokeWidth: space.sm + 2,
             gradientColors: isDone
-                ? <Color>[colors.successText, colors.successText]
-                : <Color>[habit.color, habit.color],
+                ? <Color>[colors.success]
+                : <Color>[habit.color],
             semanticLabel: 'Today',
             child: AnimatedNumber(
               value: progress,
@@ -206,10 +205,10 @@ class _TodayCard extends ConsumerWidget {
                     ),
                     SizedBox(width: space.sm),
                     AppIconButton(
-                      icon: Icons.add_rounded,
+                      icon: isDone ? Icons.check_rounded : Icons.add_rounded,
                       tooltip: 'One more',
-                      color: colors.onAccent,
-                      background: isDone ? colors.successText : habit.color,
+                      color: isDone ? colors.onAccent : colors.onPrimary,
+                      background: isDone ? colors.success : colors.primary,
                       onPressed: () => controller.increment(habit, progress),
                     ),
                   ],
@@ -326,7 +325,7 @@ class _DayMark extends StatelessWidget {
           height: diameter,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: met ? tint : colors.surfaceAlt,
+            color: met ? tint : colors.border,
             shape: BoxShape.circle,
             border: Border.all(
               color: isToday ? colors.textPrimary : Colors.transparent,
@@ -334,12 +333,16 @@ class _DayMark extends StatelessWidget {
             ),
           ),
           // A tick inside the filled mark, so "met" is not carried by the
-          // fill colour alone.
+          // fill colour alone. Dark or light depending on the habit's own
+          // swatch, since the eight swatches span both.
           child: met
               ? Icon(
                   Icons.check_rounded,
                   size: shape.iconSmall * 0.8,
-                  color: colors.onAccent,
+                  color: ThemeData.estimateBrightnessForColor(tint) ==
+                          Brightness.dark
+                      ? Colors.white
+                      : colors.onAccent,
                 )
               : null,
         ),
@@ -370,19 +373,12 @@ class _ReminderCard extends StatelessWidget {
     return AppCard(
       child: Row(
         children: <Widget>[
-          Container(
-            padding: EdgeInsets.all(space.sm),
-            decoration: BoxDecoration(
-              color: colors.muted(has ? colors.amber : colors.textSecondary),
-              borderRadius: shape.radiusSmall,
-            ),
-            child: Icon(
-              has
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_off_outlined,
-              size: shape.iconSmall,
-              color: has ? colors.amberText : colors.textSecondary,
-            ),
+          Icon(
+            has
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            size: shape.iconMedium,
+            color: has ? colors.textPrimary : colors.textSecondary,
           ),
           SizedBox(width: space.md),
           Expanded(

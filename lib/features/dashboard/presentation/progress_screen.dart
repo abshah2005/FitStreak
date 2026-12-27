@@ -57,13 +57,13 @@ class _ProgressBody extends StatelessWidget {
         const _RangeSwitch(),
         SizedBox(height: space.xl),
         const _SummaryGrid(),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         const SectionLabel('Steps'),
         const _StepsChartCard(),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         const SectionLabel('Water'),
         const _WaterChartCard(),
-        SizedBox(height: space.xl),
+        SizedBox(height: space.xxl),
         const SectionLabel('Habits'),
         const _HabitsChartCard(),
       ],
@@ -93,58 +93,35 @@ class _SummaryGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(rangeSummaryProvider);
-    final space = context.space;
     final colors = context.colors;
 
-    return Column(
+    return StatGrid(
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: StatTile(
-                icon: Icons.directions_walk_rounded,
-                label: 'Daily average',
-                value: summary.averageSteps,
-                unit: 'steps',
-                accent: colors.primary,
-              ),
-            ),
-            SizedBox(width: space.md),
-            Expanded(
-              child: StatTile(
-                icon: Icons.trending_up_rounded,
-                label: 'Best day',
-                value: summary.bestDaySteps,
-                unit: 'steps',
-                accent: colors.accentText,
-              ),
-            ),
-          ],
+        StatBlock(
+          icon: Icons.directions_walk_rounded,
+          label: 'Daily average',
+          value: summary.averageSteps,
+          unit: 'steps',
+          accent: colors.accent,
         ),
-        SizedBox(height: space.md),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: StatTile(
-                icon: Icons.verified_outlined,
-                label: 'Goal met',
-                value: summary.daysGoalMet,
-                unit: 'days',
-                accent: colors.successText,
-              ),
-            ),
-            SizedBox(width: space.md),
-            Expanded(
-              child: StatTile(
-                icon: Icons.checklist_rounded,
-                label: 'Habits done',
-                value: summary.habitCompletionRate * 100,
-                fractionDigits: 0,
-                unit: '%',
-                accent: colors.amberText,
-              ),
-            ),
-          ],
+        StatBlock(
+          icon: Icons.trending_up_rounded,
+          label: 'Best day',
+          value: summary.bestDaySteps,
+          unit: 'steps',
+        ),
+        StatBlock(
+          icon: Icons.verified_outlined,
+          label: 'Goal met',
+          value: summary.daysGoalMet,
+          unit: summary.daysGoalMet == 1 ? 'day' : 'days',
+        ),
+        StatBlock(
+          icon: Icons.checklist_rounded,
+          label: 'Habits done',
+          value: summary.habitCompletionRate * 100,
+          fractionDigits: 0,
+          unit: '%',
         ),
       ],
     );
@@ -166,7 +143,7 @@ class _StepsChartCard extends ConsumerWidget {
 
     return _ChartCard(
       legend: 'Goal ${AnimatedNumber.formatInt(goal)}',
-      legendColor: context.colors.amberText,
+      legendColor: context.colors.textSecondary,
       child: AnimatedBarChart(
         goal: goal.toDouble(),
         data: <BarDatum>[
@@ -197,9 +174,10 @@ class _WaterChartCard extends ConsumerWidget {
 
     return _ChartCard(
       legend: 'Goal ${AnimatedNumber.formatInt(goal)} ml',
-      legendColor: context.colors.amberText,
+      legendColor: context.colors.textSecondary,
       child: AnimatedBarChart(
         goal: goal.toDouble(),
+        highlightColor: context.colors.water,
         height: context.space.xxxl * 2,
         data: <BarDatum>[
           for (var i = 0; i < points.length; i++)
@@ -228,7 +206,7 @@ class _HabitsChartCard extends ConsumerWidget {
 
     return _ChartCard(
       legend: 'Out of $total a day',
-      legendColor: context.colors.primary,
+      legendColor: context.colors.textSecondary,
       child: AnimatedBarChart(
         goal: total.toDouble(),
         height: context.space.xxxl * 2,

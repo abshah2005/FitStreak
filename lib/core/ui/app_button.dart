@@ -7,7 +7,8 @@ enum AppButtonVariant {
   /// Solid primary fill. One per screen — it is the screen's answer.
   primary,
 
-  /// Primary at 12% with primary text. The secondary action.
+  /// A quiet filled button — the alt surface with ink text. The secondary
+  /// action.
   tonal,
 
   /// Hairline border, transparent fill.
@@ -18,6 +19,10 @@ enum AppButtonVariant {
 
   /// Solid error fill. Destructive confirmations only.
   danger,
+
+  /// No fill, error-coloured label. A destructive action that is not the
+  /// screen's answer — "Delete habit" under "Edit habit".
+  dangerGhost,
 }
 
 enum AppButtonSize { regular, compact }
@@ -62,14 +67,15 @@ class AppButton extends StatelessWidget {
 
     final (Color fill, Color ink, Color border) = switch (variant) {
       AppButtonVariant.primary => (colors.primary, colors.onPrimary, Colors.transparent),
-      AppButtonVariant.tonal => (colors.primaryMuted, colors.primaryText, Colors.transparent),
+      AppButtonVariant.tonal => (colors.surfaceAlt, colors.textPrimary, colors.border),
       AppButtonVariant.outlined => (Colors.transparent, colors.textPrimary, colors.border),
-      AppButtonVariant.ghost => (Colors.transparent, colors.primaryText, Colors.transparent),
+      AppButtonVariant.ghost => (Colors.transparent, colors.textPrimary, Colors.transparent),
       AppButtonVariant.danger => (colors.error, colors.onAccent, Colors.transparent),
+      AppButtonVariant.dangerGhost => (Colors.transparent, colors.errorText, Colors.transparent),
     };
 
     final height = size == AppButtonSize.regular
-        ? shape.minTapTarget + space.xs
+        ? shape.minTapTarget + space.sm
         : shape.minTapTarget;
 
     final content = AnimatedSwitcher(
@@ -84,7 +90,7 @@ class AppButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 if (icon != null) ...<Widget>[
-                  Icon(icon, size: shape.iconMedium, color: ink),
+                  Icon(icon, size: shape.iconSmall + 2, color: ink),
                   SizedBox(width: space.sm),
                 ],
                 Text(
@@ -100,7 +106,7 @@ class AppButton extends StatelessWidget {
       opacity: _enabled || isLoading ? 1 : 0.4,
       child: Pressable(
         onTap: _enabled ? onPressed : null,
-        borderRadius: shape.radiusSmall,
+        borderRadius: shape.radiusPill,
         semanticLabel: label,
         enforceMinTapTarget: false,
         child: AnimatedContainer(
@@ -112,7 +118,7 @@ class AppButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: fill,
-            borderRadius: shape.radiusSmall,
+            borderRadius: shape.radiusPill,
             border: Border.all(color: border, width: shape.hairline),
           ),
           child: content,

@@ -105,7 +105,7 @@ class _AppFieldState extends State<AppField> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Padding(
-              padding: EdgeInsets.only(left: space.xs, bottom: space.sm),
+              padding: EdgeInsets.only(left: space.xs / 2, bottom: space.sm),
               child: AnimatedDefaultTextStyle(
                 duration: motion.micro,
                 curve: motion.inPlace,
@@ -115,7 +115,7 @@ class _AppFieldState extends State<AppField> {
                       : _focused
                           ? colors.primaryText
                           : colors.textSecondary,
-                  fontWeight: _focused ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
                 child: Text(widget.label),
               ),
@@ -132,7 +132,6 @@ class _AppFieldState extends State<AppField> {
                       ? shape.hairline * 1.5
                       : shape.hairline,
                 ),
-                boxShadow: _focused ? context.elevation.resting : const <BoxShadow>[],
               ),
               child: Row(
                 children: <Widget>[
@@ -188,15 +187,21 @@ class _AppFieldState extends State<AppField> {
                           color: colors.textSecondary,
                         ),
                         suffixText: widget.suffixText,
-                        suffixStyle: context.type.label,
+                        suffixStyle: context.type.label.copyWith(
+                          color: colors.textSecondary,
+                        ),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         disabledBorder: InputBorder.none,
                         filled: false,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: widget.icon == null ? space.lg : 0,
-                          vertical: space.lg,
+                        // The end padding keeps a unit suffix ("steps",
+                        // "ml") off the field's right edge.
+                        contentPadding: EdgeInsetsDirectional.only(
+                          start: widget.icon == null ? space.lg : 0,
+                          end: widget.suffix == null ? space.lg : 0,
+                          top: space.lg,
+                          bottom: space.lg,
                         ),
                       ),
                     ),

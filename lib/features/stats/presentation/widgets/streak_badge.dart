@@ -69,10 +69,11 @@ class _StreakPillState extends State<_StreakPill>
     final space = context.space;
     final shape = context.shape;
     final hasStreak = widget.streak > 0;
-    final tint = hasStreak ? colors.accent : colors.textSecondary;
-    // `tint` draws the border and the halo; `ink` sets the text, and
-    // only `ink` is guaranteed to clear 4.5:1 on a light surface.
-    final ink = hasStreak ? colors.accentText : colors.textSecondary;
+    // Only the flame glyph carries colour; the count is ink. A neutral
+    // pill with one hot mark reads as an instrument, a tinted pill as a
+    // notification badge.
+    final flame = hasStreak ? colors.accent : colors.textSecondary;
+    final ink = hasStreak ? colors.textPrimary : colors.textSecondary;
 
     return ScaleTransition(
       scale: _controller.drive(
@@ -83,9 +84,9 @@ class _StreakPillState extends State<_StreakPill>
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: space.md, vertical: space.sm),
         decoration: BoxDecoration(
-          color: colors.muted(tint),
+          color: colors.surface,
           borderRadius: shape.radiusPill,
-          border: Border.all(color: colors.track(tint), width: shape.hairline),
+          border: Border.all(color: colors.border, width: shape.hairline),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -94,8 +95,8 @@ class _StreakPillState extends State<_StreakPill>
               hasStreak
                   ? Icons.local_fire_department_rounded
                   : Icons.local_fire_department_outlined,
-              size: shape.iconSmall,
-              color: ink,
+              size: shape.iconSmall + 2,
+              color: flame,
             ),
             SizedBox(width: space.xs),
             AnimatedNumber(
@@ -106,7 +107,7 @@ class _StreakPillState extends State<_StreakPill>
             SizedBox(width: space.xs),
             Text(
               widget.streak == 1 ? 'day' : 'days',
-              style: context.type.caption.copyWith(color: ink),
+              style: context.type.label.copyWith(color: colors.textSecondary),
             ),
           ],
         ),

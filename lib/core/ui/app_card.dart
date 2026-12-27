@@ -59,8 +59,7 @@ class AppCard extends StatelessWidget {
       CardTier.outlined => (Colors.transparent, const <BoxShadow>[]),
     };
 
-    final borderColour = accentBorder ??
-        (tier == CardTier.outlined ? colors.border : colors.border);
+    final borderColour = accentBorder ?? colors.border;
 
     // AnimatedContainer, not Container: the fill and the border have to
     // cross-fade when the theme switches or when a habit is completed, and
@@ -73,12 +72,9 @@ class AppCard extends StatelessWidget {
         color: fill,
         borderRadius: shape.radiusCard,
         boxShadow: shadow,
-        border: Border.all(
-          color: tier == CardTier.raised && accentBorder == null
-              ? Colors.transparent
-              : borderColour,
-          width: shape.hairline,
-        ),
+        // Every tier keeps its hairline: in the redesign, the edge is what
+        // separates a card from the page, not a shadow.
+        border: Border.all(color: borderColour, width: shape.hairline),
       ),
       child: child,
     );

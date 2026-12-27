@@ -9,8 +9,8 @@ import '../../profile/application/user_profile_providers.dart';
 import '../application/water_providers.dart';
 import '../models/water_entry.dart';
 
-/// Today's water: a ring, one-tap cup buttons, a custom amount, and the
-/// day's entries with undo.
+/// Today's water: the running total over a blue progress track, one-tap
+/// cup buttons, a custom amount, and the day's entries with undo.
 ///
 /// Still reads straight from the live streams — the day document is the
 /// source of truth and nothing is cached here. What changed is that the
@@ -28,7 +28,7 @@ class WaterSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const _WaterSummary(),
-          SizedBox(height: space.lg),
+          SizedBox(height: space.xl),
           const _CupButtons(),
           const _WaterHistory(),
         ],
@@ -37,7 +37,7 @@ class WaterSection extends StatelessWidget {
   }
 }
 
-/// The ring and the running total.
+/// The running total, the goal, and a progress track.
 class _WaterSummary extends ConsumerWidget {
   const _WaterSummary();
 
@@ -46,6 +46,7 @@ class _WaterSummary extends ConsumerWidget {
     final colors = context.colors;
     final space = context.space;
     final shape = context.shape;
+    final motion = context.motion;
 
     final totalMl = ref.watch(waterTotalMlProvider).value ?? 0;
     final goalMl = ref.watch(
@@ -56,58 +57,77 @@ class _WaterSummary extends ConsumerWidget {
     final progress = goalMl <= 0 ? 0.0 : totalMl / goalMl;
     final met = totalMl >= goalMl;
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ProgressRing(
-          value: progress,
-          size: shape.inlineRingSize,
-          strokeWidth: space.xs + 1,
-          gradientColors: <Color>[met ? colors.success : colors.primary],
-          semanticLabel: 'Water today',
-          child: Icon(
-            Icons.water_drop_rounded,
-            size: shape.iconSmall,
-            color: met ? colors.successText : colors.primaryText,
-          ),
-        ),
-        SizedBox(width: space.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Expanded(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: <Widget>[
                   AnimatedNumber(
                     value: totalMl,
-                    style: context.type.numericMedium,
+                    style: context.type.numericLarge,
                   ),
-                  SizedBox(width: space.xs),
-                  Text(
-                    'ml',
-                    style: context.type.label.copyWith(
-                      color: colors.textSecondary,
+                  SizedBox(width: space.sm),
+                  Flexible(
+                    child: Text(
+                      '/ ${AnimatedNumber.formatInt(goalMl)} ml',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.label.copyWith(
+                        color: colors.textSecondary,
+                      ),
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: space.xs),
-              Text(
-                'Water · goal ${AnimatedNumber.formatInt(goalMl)} ml',
-                style: context.type.caption.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+            ),
+            // Done is a word plus an icon, never the bar's colour alone.
+            AnimatedSwitcher(
+              duration: motion.standard,
+              switchInCurve: motion.enter,
+              switchOutCurve: motion.exit,
+              child: met
+                  ? Row(
+                      key: const ValueKey<bool>(true),
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: shape.iconSmall,
+                          color: colors.successText,
+                        ),
+                        SizedBox(width: space.xs),
+                        Text(
+                          'Goal reached',
+                          style: context.type.label.copyWith(
+                            color: colors.successText,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      key: const ValueKey<bool>(false),
+                      '${(progress * 100).clamp(0, 100).round()}%',
+                      style: context.type.label.copyWith(
+                        color: colors.waterText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+            ),
+          ],
         ),
-        if (met)
-          Icon(
-            Icons.check_circle_rounded,
-            size: shape.iconMedium,
-            color: colors.successText,
-          ),
+        SizedBox(height: space.md),
+        ProgressBar(
+          value: progress,
+          color: met ? colors.success : colors.water,
+          semanticLabel: 'Water today',
+        ),
       ],
     );
   }
@@ -143,15 +163,15 @@ class _CupButtons extends ConsumerWidget {
               Expanded(
                 child: AppChip(
                   label: '+$size',
-                  icon: Icons.add_rounded,
                   onTap: isPending ? null : () => log(size),
                 ),
               ),
               SizedBox(width: space.sm),
             ],
             AppIconButton(
-              icon: Icons.tune_rounded,
+              icon: Icons.add_rounded,
               tooltip: 'Custom amount',
+              color: context.colors.textPrimary,
               background: context.colors.surfaceAlt,
               onPressed: isPending ? null : () => _promptCustomAmount(context, ref),
             ),
@@ -287,29 +307,34 @@ class _WaterEntryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final space = context.space;
-    final shape = context.shape;
 
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: space.xs),
+      padding: EdgeInsets.symmetric(vertical: space.xs / 2),
       child: Row(
         children: <Widget>[
-          Icon(
-            Icons.local_drink_outlined,
-            size: shape.iconSmall,
-            color: colors.textSecondary,
+          Container(
+            width: space.sm - 2,
+            height: space.sm - 2,
+            decoration: BoxDecoration(
+              color: colors.water,
+              shape: BoxShape.circle,
+            ),
           ),
           SizedBox(width: space.md),
           Expanded(
             child: Text(
               '${AnimatedNumber.formatInt(entry.amountMl)} ml',
-              style: context.type.body,
+              style: context.type.bodyStrong,
             ),
           ),
           Text(
             _formatTime(entry.loggedAt),
-            style: context.type.caption.copyWith(color: colors.textSecondary),
+            style: context.type.label.copyWith(
+              color: colors.textSecondary,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
-          SizedBox(width: space.sm),
+          SizedBox(width: space.xs),
           AppIconButton(
             icon: Icons.undo_rounded,
             tooltip: 'Undo',

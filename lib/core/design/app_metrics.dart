@@ -36,11 +36,14 @@ class AppSpacing extends ThemeExtension<AppSpacing> {
   final double xxxl;
 
   /// Horizontal page gutter. One value so every screen's content shares an
-  /// edge, including the ones that scroll under an app bar.
-  EdgeInsets get pageGutter => EdgeInsets.symmetric(horizontal: lg);
+  /// edge, including the ones that scroll under an app bar. 20 — `lg` plus
+  /// `xs` — rather than 16: the wider margin is most of what makes a dense
+  /// screen read as calm.
+  EdgeInsets get pageGutter => EdgeInsets.symmetric(horizontal: lg + xs);
 
-  /// Padding inside a card.
-  EdgeInsets get cardPadding => EdgeInsets.all(lg);
+  /// Padding inside a card. Matches the gutter, so text inside a card and
+  /// text outside it are the same distance from their nearest edge.
+  EdgeInsets get cardPadding => EdgeInsets.all(lg + xs);
 
   /// Bottom padding for a scroll view sitting behind the floating nav bar.
   EdgeInsets get scrollBottomInset => EdgeInsets.only(bottom: xxxl * 2);
@@ -90,18 +93,18 @@ class AppShape extends ThemeExtension<AppShape> {
   });
 
   static const AppShape standard = AppShape(
-    small: 8,
-    card: 16,
-    sheet: 24,
+    small: 12,
+    card: 20,
+    sheet: 28,
     pill: 999,
     hairline: 1,
-    ringStroke: 14,
+    ringStroke: 12,
     minTapTarget: 48,
-    heroRingSize: 220,
-    inlineRingSize: 56,
+    heroRingSize: 248,
+    inlineRingSize: 48,
     iconSmall: 16,
     iconMedium: 22,
-    iconLarge: 32,
+    iconLarge: 28,
     maxContentWidth: 420,
   );
 
@@ -189,12 +192,12 @@ class AppShape extends ThemeExtension<AppShape> {
   AppShape lerp(covariant AppShape? other, double t) => other ?? this;
 }
 
-/// Three shadow tiers.
+/// Three shadow tiers, used sparingly.
 ///
-/// In dark mode a shadow against `#0E0E1A` is almost invisible, so the dark
-/// set is reduced to a faint contact shadow and depth is carried by the
-/// surface tiers (`surface` -> `surfaceElevated`) instead. That is why this
-/// is per-brightness rather than one shared set.
+/// The redesign leans on value steps and hairlines for depth, not on
+/// shadow: a card is a slightly lighter (dark) or whiter (light) plane with
+/// a one-pixel edge. Shadows remain only where something genuinely floats —
+/// a sheet, a snackbar — and even then they are soft and short.
 @immutable
 class AppElevation extends ThemeExtension<AppElevation> {
   const AppElevation({
@@ -206,28 +209,23 @@ class AppElevation extends ThemeExtension<AppElevation> {
   static final AppElevation light = AppElevation(
     resting: <BoxShadow>[
       BoxShadow(
-        color: Palette.lightShadow.withValues(alpha: 0.05),
-        blurRadius: 10,
-        offset: const Offset(0, 2),
+        color: Palette.lightShadow.withValues(alpha: 0.03),
+        blurRadius: 2,
+        offset: const Offset(0, 1),
       ),
     ],
     raised: <BoxShadow>[
       BoxShadow(
-        color: Palette.lightShadow.withValues(alpha: 0.08),
-        blurRadius: 24,
-        offset: const Offset(0, 8),
-      ),
-      BoxShadow(
-        color: Palette.lightShadow.withValues(alpha: 0.04),
-        blurRadius: 4,
-        offset: const Offset(0, 1),
+        color: Palette.lightShadow.withValues(alpha: 0.06),
+        blurRadius: 16,
+        offset: const Offset(0, 4),
       ),
     ],
     modal: <BoxShadow>[
       BoxShadow(
-        color: Palette.lightShadow.withValues(alpha: 0.16),
-        blurRadius: 40,
-        offset: const Offset(0, 16),
+        color: Palette.lightShadow.withValues(alpha: 0.12),
+        blurRadius: 32,
+        offset: const Offset(0, 12),
       ),
     ],
   );
@@ -236,14 +234,14 @@ class AppElevation extends ThemeExtension<AppElevation> {
     resting: const <BoxShadow>[],
     raised: <BoxShadow>[
       BoxShadow(
-        color: Palette.darkShadow.withValues(alpha: 0.4),
+        color: Palette.darkShadow.withValues(alpha: 0.35),
         blurRadius: 16,
         offset: const Offset(0, 6),
       ),
     ],
     modal: <BoxShadow>[
       BoxShadow(
-        color: Palette.darkShadow.withValues(alpha: 0.55),
+        color: Palette.darkShadow.withValues(alpha: 0.5),
         blurRadius: 32,
         offset: const Offset(0, 12),
       ),

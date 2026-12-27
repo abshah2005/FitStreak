@@ -86,7 +86,8 @@ lib/
 │   │   ├── api_error_mapper.dart   DioException -> AppException
 │   │   └── debug_log_interceptor.dart  one-line logs, debug only, no secrets
 │   ├── connectivity/               online/offline stream
-│   ├── theme/app_theme.dart        light + dark + MetricColors extension
+│   ├── design/                     tokens: palette, type, shape, motion, theme (docs/DESIGN.md)
+│   ├── ui/                         shared widget library (cards, buttons, rings, lists)
 │   └── widgets/                    LoadingView, ErrorView, OfflineBanner, ...
 │
 └── features/

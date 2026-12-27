@@ -68,15 +68,31 @@ class _HabitList extends StatelessWidget {
   Widget build(BuildContext context) {
     final space = context.space;
 
-    return ListView.separated(
+    return ListView(
       padding: space.pageGutter.add(space.scrollBottomInset),
-      itemCount: habits.length,
-      separatorBuilder: (context, _) => SizedBox(height: space.md),
-      itemBuilder: (context, index) => StaggeredEntrance(
-        key: ValueKey<String>(habits[index].id),
-        index: index,
-        child: _HabitListRow(habit: habits[index]),
-      ),
+      children: <Widget>[
+        GroupedList(
+          dividerIndent: HabitTile.dividerIndent(context),
+          children: <Widget>[
+            for (var i = 0; i < habits.length; i++)
+              StaggeredEntrance(
+                key: ValueKey<String>(habits[i].id),
+                index: i,
+                child: _HabitListRow(habit: habits[i]),
+              ),
+          ],
+        ),
+        SizedBox(height: space.md),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: space.xs),
+          child: Text(
+            'Tap a habit for its history. Long-press to delete it.',
+            style: context.type.caption.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
